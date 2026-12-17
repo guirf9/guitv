@@ -23,6 +23,9 @@
   const channelCountPill = document.getElementById('channelCountPill');
   const searchInput = document.getElementById('searchInput');
   const theaterBtn = document.getElementById('theaterBtn');
+  const pipBtn = document.getElementById('pipBtn');
+  const installAppBtn = document.getElementById('installAppBtn');
+  const toastEl = document.getElementById('toast');
   const toggleStandingsBtn = document.getElementById('toggleStandingsBtn');
   const closeStandingsBtn = document.getElementById('closeStandingsBtn');
   const standingsDrawer = document.getElementById('standingsDrawer');
@@ -633,6 +636,71 @@
     playerView.classList.toggle('theater-mode');
     theaterBtn.classList.toggle('active');
   });
+
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 3200);
+  }
+
+  if (pipBtn) {
+    pipBtn.addEventListener('click', async () => {
+      if (!iframePlayer.classList.contains('hidden')) {
+        showToast('Picture-in-Picture funciona nos streams diretos (.m3u8), ex: Porto Canal ou TVI.');
+        return;
+      }
+      try {
+        if (video.webkitSupportsPresentationMode && typeof video.webkitSetPresentationMode === 'function') {
+          const mode = video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture';
+          video.webkitSetPresentationMode(mode);
+        } else if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else if (document.pictureInPictureEnabled) {
+          await video.requestPictureInPicture();
+        } else {
+          showToast('Picture-in-Picture não suportado neste navegador.');
+        }
+      } catch {
+        showToast('Inicia a reprodução do vídeo antes de ativar o Picture-in-Picture.');
+      }
+    });
+  }
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  let deferredInstallPrompt = null;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  if (installAppBtn && !isStandalone) {
+    if (isIos && /^https?:$/.test(window.location.protocol)) {
+      installAppBtn.classList.remove('hidden');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installAppBtn.classList.remove('hidden');
+    });
+
+    installAppBtn.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          installAppBtn.classList.add('hidden');
+        }
+        deferredInstallPrompt = null;
+      } else if (isIos) {
+        showToast('No iPhone: toca em Partilhar (↑) → Adicionar ao Ecrã Principal.');
+      }
+    });
+  }
 
   brandLogo.addEventListener('click', (e) => {
     e.preventDefault();
