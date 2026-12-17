@@ -443,11 +443,14 @@ button, a, select, input {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+  min-height: 200px;
   background: #04060a;
 }
 
 .video-wrapper video,
 .video-wrapper .iframe-player {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
