@@ -1,11 +1,28 @@
 (() => {
+  function loadJsonStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  const savedLastChannel = localStorage.getItem('guitv_last_channel');
+  const initialChannel = CHANNELS.some((c) => c.id === savedLastChannel) ? savedLastChannel : CHANNELS[0].id;
+
   const state = {
     view: 'home',
     guideCategory: 'all',
-    channelId: CHANNELS[0].id,
+    channelId: initialChannel,
     optionIndex: 0,
     search: '',
     hls: null,
+    hls2: null,
+    multiScreen: false,
+    player2ChannelId: CHANNELS[1] ? CHANNELS[1].id : CHANNELS[0].id,
+    favorites: loadJsonStorage('guitv_favorites', []),
+    reminders: loadJsonStorage('guitv_reminders', []),
     epg: null,
     epgLoading: true,
     epgError: null
@@ -24,6 +41,14 @@
   const searchInput = document.getElementById('searchInput');
   const theaterBtn = document.getElementById('theaterBtn');
   const pipBtn = document.getElementById('pipBtn');
+  const multiScreenBtn = document.getElementById('multiScreenBtn');
+  const playersStage = document.getElementById('playersStage');
+  const player2Box = document.getElementById('player2Box');
+  const player2ChannelSelect = document.getElementById('player2ChannelSelect');
+  const video2 = document.getElementById('videoPlayer2');
+  const iframePlayer2 = document.getElementById('iframePlayer2');
+  const prevChannelBtn = document.getElementById('prevChannelBtn');
+  const nextChannelBtn = document.getElementById('nextChannelBtn');
   const installAppBtn = document.getElementById('installAppBtn');
   const toastEl = document.getElementById('toast');
   const toggleStandingsBtn = document.getElementById('toggleStandingsBtn');
@@ -37,7 +62,13 @@
   const homeView = document.getElementById('home-view');
   const playerView = document.getElementById('player-view');
   const guideView = document.getElementById('guide-view');
+  const scoresView = document.getElementById('scores-view');
+  const scoresLeagueSelect = document.getElementById('scoresLeagueSelect');
+  const refreshScoresBtn = document.getElementById('refreshScoresBtn');
+  const scoresGrid = document.getElementById('scoresGrid');
   const guideGrid = document.getElementById('guideGrid');
+  const homeFavoritesSection = document.getElementById('homeFavoritesSection');
+  const homeFavoritesGrid = document.getElementById('homeFavoritesGrid');
   const homeLiveGrid = document.getElementById('homeLiveGrid');
   const homeQuickChannels = document.getElementById('homeQuickChannels');
   const brandLogo = document.getElementById('brandLogo');
@@ -96,7 +127,7 @@
 
         if (!data) {
           const snapRes = await fetch('./epg_snapshot.json');
-          if (!snapRes.ok) throw new Error('Programação indisponível.');
+          if (!snapRes.ok) throw new Error('Endpoint /api/epg indisponível neste servidor.');
           const snap = await snapRes.json();
           data = { channels: snap.data || snap.channels || {} };
         }
@@ -133,11 +164,41 @@
     homeView.classList.toggle('hidden', view !== 'home');
     playerView.classList.toggle('hidden', view !== 'player');
     guideView.classList.toggle('hidden', view !== 'guide');
+    scoresView.classList.toggle('hidden', view !== 'scores');
     if (view === 'home') renderHome();
     if (view === 'guide') renderGuide();
+    if (view === 'scores') loadScores(scoresLeagueSelect.value);
+  }
+
+  function toggleFavorite(channelId) {
+    const idx = state.favorites.indexOf(channelId);
+    if (idx === -1) {
+      state.favorites.push(channelId);
+      showToast('Canal adicionado aos favoritos ⭐');
+    } else {
+      state.favorites.splice(idx, 1);
+      showToast('Canal removido dos favoritos');
+    }
+    localStorage.setItem('guitv_favorites', JSON.stringify(state.favorites));
+    renderChannels();
+    if (state.view === 'home') renderHome();
   }
 
   function renderHome() {
+    const favChannels = state.favorites.map((id) => CHANNELS.find((c) => c.id === id)).filter(Boolean);
+    homeFavoritesSection.classList.toggle('hidden', favChannels.length === 0);
+    if (favChannels.length) {
+      homeFavoritesGrid.innerHTML = favChannels
+        .map((ch) => `<button class="quick-chip" data-fav-ch="${ch.id}">⭐ ${ch.name}</button>`)
+        .join('');
+      homeFavoritesGrid.querySelectorAll('[data-fav-ch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openChannelInPlayer(btn.dataset.favCh);
+          switchView('player');
+        });
+      });
+    }
+
     homeQuickChannels.innerHTML = CHANNELS.map(
       (ch) => `<button class="quick-chip" data-ch="${ch.id}">${ch.name}</button>`
     ).join('');
@@ -254,7 +315,11 @@
     const q = state.search.trim().toLowerCase();
     const filtered = CHANNELS.filter(
       (ch) => !q || ch.name.toLowerCase().includes(q) || ch.short.toLowerCase().includes(q)
-    );
+    ).sort((a, b) => {
+      const aFav = state.favorites.includes(a.id) ? 0 : 1;
+      const bFav = state.favorites.includes(b.id) ? 0 : 1;
+      return aFav - bFav;
+    });
 
     channelCountPill.textContent = `${filtered.length} ${filtered.length === 1 ? 'canal' : 'canais'}`;
 
@@ -264,22 +329,35 @@
     }
 
     channelsList.innerHTML = filtered
-      .map(
-        (ch) => `
-      <button class="channel-item ${ch.id === state.channelId ? 'active' : ''}" data-id="${ch.id}">
-        <span class="channel-item-left">
-          <span class="channel-badge" style="background:${ch.color}">${ch.short}</span>
-          <span class="channel-name">${ch.name}</span>
-        </span>
-        <span class="channel-options-count">${ch.options.length} ${ch.options.length === 1 ? 'opção' : 'opções'}</span>
-      </button>
-    `
-      )
+      .map((ch) => {
+        const isFav = state.favorites.includes(ch.id);
+        return `
+      <div class="channel-row">
+        <button class="channel-item ${ch.id === state.channelId ? 'active' : ''}" data-id="${ch.id}">
+          <span class="channel-item-left">
+            <span class="channel-badge" style="background:${ch.color}">${ch.short}</span>
+            <span class="channel-name">${ch.name}</span>
+          </span>
+          <span class="channel-options-count">${ch.options.length} ${ch.options.length === 1 ? 'opção' : 'opções'}</span>
+        </button>
+        <button class="fav-btn ${isFav ? 'active' : ''}" data-fav="${ch.id}" title="${isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">
+          ${isFav ? '★' : '☆'}
+        </button>
+      </div>
+    `;
+      })
       .join('');
 
     channelsList.querySelectorAll('.channel-item').forEach((btn) => {
       btn.addEventListener('click', () => {
         openChannelInPlayer(btn.dataset.id);
+      });
+    });
+
+    channelsList.querySelectorAll('.fav-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFavorite(btn.dataset.fav);
       });
     });
   }
@@ -342,13 +420,18 @@
           ${upcoming.length
             ? `<div class="program-next-list">
                   ${upcoming
-              .map(
-                (u) => `
+              .map((u) => {
+                const remId = `${ch.id}_${u.startMs}`;
+                const hasRem = state.reminders.some((r) => r.id === remId);
+                return `
                     <div class="program-next-item">
                       <span class="program-next-time">${formatTime(u.startMs)}</span>
                       <span class="program-next-name">${u.title}</span>
-                    </div>`
-              )
+                      <button class="remind-btn ${hasRem ? 'active' : ''}" data-rem-id="${remId}" data-ch="${ch.id}" data-ch-name="${ch.name}" data-title="${u.title.replace(/"/g, '&quot;')}" data-start="${u.startMs}" title="Avisar 5 min antes">
+                        ${hasRem ? '🔔 Ativo' : '🔔'}
+                      </button>
+                    </div>`;
+              })
               .join('')}
                 </div>`
             : ''
@@ -364,11 +447,24 @@
         switchView('player');
       });
     });
+
+    guideGrid.querySelectorAll('.remind-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        toggleReminder({
+          id: btn.dataset.remId,
+          channelId: btn.dataset.ch,
+          channelName: btn.dataset.chName,
+          title: btn.dataset.title,
+          startMs: Number(btn.dataset.start)
+        });
+      });
+    });
   }
 
   function openChannelInPlayer(channelId) {
     state.channelId = channelId;
     state.optionIndex = 0;
+    localStorage.setItem('guitv_last_channel', channelId);
     updatePlayer();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -669,6 +765,7 @@
     });
   }
 
+  // PWA Service Worker & Install Prompt
   if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
@@ -719,6 +816,199 @@
       loadStandings(btn.dataset.league, '');
     });
   });
+
+  // Reminders (EPG Notifications)
+  async function toggleReminder(item) {
+    const idx = state.reminders.findIndex((r) => r.id === item.id);
+    if (idx !== -1) {
+      state.reminders.splice(idx, 1);
+      localStorage.setItem('guitv_reminders', JSON.stringify(state.reminders));
+      renderGuide();
+      showToast('Lembrete removido.');
+      return;
+    }
+
+    if ('Notification' in window && Notification.permission === 'default') {
+      try {
+        await Notification.requestPermission();
+      } catch {}
+    }
+
+    state.reminders.push(item);
+    localStorage.setItem('guitv_reminders', JSON.stringify(state.reminders));
+    renderGuide();
+    showToast(`Lembrete ativado para ${item.title} (${formatTime(item.startMs)}) 🔔`);
+  }
+
+  setInterval(() => {
+    const now = Date.now();
+    let changed = false;
+    state.reminders = state.reminders.filter((r) => {
+      if (now >= r.startMs - 5 * 60 * 1000) {
+        changed = true;
+        if (now < r.startMs + 15 * 60 * 1000) {
+          showToast(`🔔 Vai começar em breve: ${r.title} (${r.channelName})`);
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('guiTV — Vai começar!', {
+              body: `${r.title} no canal ${r.channelName}`,
+              icon: 'icon-192.png'
+            });
+          }
+        }
+        return false;
+      }
+      return true;
+    });
+    if (changed) {
+      localStorage.setItem('guitv_reminders', JSON.stringify(state.reminders));
+      if (state.view === 'guide') renderGuide();
+    }
+  }, 20000);
+
+  // Zapping (Previous / Next Channel)
+  function zapChannel(delta) {
+    const idx = CHANNELS.findIndex((c) => c.id === state.channelId);
+    const nextIdx = (idx + delta + CHANNELS.length) % CHANNELS.length;
+    openChannelInPlayer(CHANNELS[nextIdx].id);
+  }
+
+  prevChannelBtn.addEventListener('click', () => zapChannel(-1));
+  nextChannelBtn.addEventListener('click', () => zapChannel(1));
+
+  // Multi-Screen (Player 2)
+  function loadPlayer2(channelId) {
+    state.player2ChannelId = channelId;
+    const ch = getChannel(channelId);
+    const opt = ch.options[0];
+    if (!opt) return;
+
+    if (state.hls2) {
+      state.hls2.destroy();
+      state.hls2 = null;
+    }
+
+    if (opt.type === 'iframe') {
+      video2.pause();
+      video2.removeAttribute('src');
+      video2.load();
+      video2.classList.add('hidden');
+      iframePlayer2.src = opt.url;
+      iframePlayer2.classList.remove('hidden');
+    } else {
+      iframePlayer2.src = 'about:blank';
+      iframePlayer2.classList.add('hidden');
+      video2.classList.remove('hidden');
+      if (window.Hls && window.Hls.isSupported()) {
+        const hls2 = new window.Hls({ enableWorker: true, lowLatencyMode: true });
+        state.hls2 = hls2;
+        hls2.loadSource(opt.url);
+        hls2.attachMedia(video2);
+        hls2.on(window.Hls.Events.MANIFEST_PARSED, () => video2.play().catch(() => {}));
+      } else if (video2.canPlayType('application/vnd.apple.mpegurl')) {
+        video2.src = opt.url;
+        video2.onloadedmetadata = () => video2.play().catch(() => {});
+      }
+    }
+  }
+
+  player2ChannelSelect.innerHTML = CHANNELS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+  player2ChannelSelect.value = state.player2ChannelId;
+
+  multiScreenBtn.addEventListener('click', () => {
+    state.multiScreen = !state.multiScreen;
+    multiScreenBtn.classList.toggle('active', state.multiScreen);
+    playersStage.classList.toggle('multi-screen', state.multiScreen);
+    player2Box.classList.toggle('hidden', !state.multiScreen);
+    if (state.multiScreen) {
+      loadPlayer2(player2ChannelSelect.value);
+    } else {
+      iframePlayer2.src = 'about:blank';
+      video2.pause();
+      if (state.hls2) {
+        state.hls2.destroy();
+        state.hls2 = null;
+      }
+    }
+  });
+
+  player2ChannelSelect.addEventListener('change', () => {
+    if (state.multiScreen) loadPlayer2(player2ChannelSelect.value);
+  });
+
+  // Live Scores (Resultados)
+  async function loadScores(sportPath) {
+    scoresGrid.innerHTML = '<div class="empty-state">A carregar resultados em direto...</div>';
+    try {
+      let data = null;
+      try {
+        const res = await fetch(`/api/scores?path=${encodeURIComponent(sportPath)}`);
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          data = await res.json();
+        }
+      } catch {}
+
+      if (!data) {
+        const espnRes = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sportPath}/scoreboard`);
+        if (!espnRes.ok) throw new Error(`HTTP ${espnRes.status}`);
+        const json = await espnRes.json();
+        const events = (json.events || []).map((ev) => {
+          const comp = ev.competitions?.[0] || {};
+          const competitors = comp.competitors || [];
+          const home = competitors.find((c) => c.homeAway === 'home') || competitors[0] || {};
+          const away = competitors.find((c) => c.homeAway === 'away') || competitors[1] || {};
+          const st = ev.status?.type || {};
+          return {
+            id: ev.id,
+            state: st.state || 'pre',
+            detail: st.shortDetail || st.description || '',
+            home: { name: home.team?.shortDisplayName || home.team?.displayName || '-', logo: home.team?.logo || '', score: home.score ?? '' },
+            away: { name: away.team?.shortDisplayName || away.team?.displayName || '-', logo: away.team?.logo || '', score: away.score ?? '' }
+          };
+        });
+        data = { events };
+      }
+
+      if (!data.events || !data.events.length) {
+        scoresGrid.innerHTML = '<div class="empty-state">Sem jogos agendados para esta competição hoje.</div>';
+        return;
+      }
+
+      scoresGrid.innerHTML = data.events
+        .map((ev) => {
+          const isLive = ev.state === 'in';
+          return `
+          <article class="score-card ${isLive ? 'is-live' : ''}">
+            <div class="score-status ${isLive ? 'live' : ''}">
+              <span>${isLive ? '<span class="dot"></span> AO VIVO' : ev.state === 'post' ? 'Terminado' : 'Agendado'}</span>
+              <span>${ev.detail}</span>
+            </div>
+            <div class="score-teams">
+              <div class="score-team-row">
+                <div class="score-team-left">
+                  ${ev.home.logo ? `<img src="${ev.home.logo}" alt="" loading="lazy" />` : ''}
+                  <span>${ev.home.name}</span>
+                </div>
+                <span class="score-val">${ev.state === 'pre' ? '-' : ev.home.score}</span>
+              </div>
+              <div class="score-team-row">
+                <div class="score-team-left">
+                  ${ev.away.logo ? `<img src="${ev.away.logo}" alt="" loading="lazy" />` : ''}
+                  <span>${ev.away.name}</span>
+                </div>
+                <span class="score-val">${ev.state === 'pre' ? '-' : ev.away.score}</span>
+              </div>
+            </div>
+          </article>`;
+        })
+        .join('');
+    } catch (err) {
+      scoresGrid.innerHTML = `<div class="empty-state">Erro ao carregar resultados: ${err.message}</div>`;
+    }
+  }
+
+  scoresLeagueSelect.addEventListener('change', () => loadScores(scoresLeagueSelect.value));
+  refreshScoresBtn.addEventListener('click', () => loadScores(scoresLeagueSelect.value));
 
   const hashId = window.location.hash.replace('#', '');
   if (hashId && CHANNELS.some((c) => c.id === hashId)) {

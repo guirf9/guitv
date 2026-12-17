@@ -145,6 +145,60 @@ const ALLOWED_STANDINGS_PATHS = new Set([
 
 const standingsCache = new Map();
 const STANDINGS_TTL_MS = 10 * 60 * 1000;
+const scoresCache = new Map();
+const SCORES_TTL_MS = 60 * 1000;
+
+async function getLiveScores(sportPath) {
+  const normalized = sportPath && !sportPath.includes('/') ? `soccer/${sportPath}` : sportPath;
+  const cleanPath = ALLOWED_STANDINGS_PATHS.has(normalized) ? normalized : 'soccer/por.1';
+  const now = Date.now();
+  const cached = scoresCache.get(cleanPath);
+  if (cached && now - cached.fetchedAt < SCORES_TTL_MS) {
+    return cached.data;
+  }
+
+  const url = `https://site.api.espn.com/apis/site/v2/sports/${cleanPath}/scoreboard`;
+  const ctrl = new AbortController();
+  const timeout = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`Scores HTTP ${res.status}`);
+    const json = await res.json();
+    const events = (json.events || []).map((ev) => {
+      const comp = ev.competitions?.[0] || {};
+      const competitors = comp.competitors || [];
+      const home = competitors.find((c) => c.homeAway === 'home') || competitors[0] || {};
+      const away = competitors.find((c) => c.homeAway === 'away') || competitors[1] || {};
+      const st = ev.status?.type || {};
+      return {
+        id: ev.id,
+        date: ev.date,
+        state: st.state || 'pre', // 'pre', 'in', 'post'
+        detail: st.shortDetail || st.description || '',
+        home: {
+          name: home.team?.shortDisplayName || home.team?.displayName || '-',
+          logo: home.team?.logo || '',
+          score: home.score ?? ''
+        },
+        away: {
+          name: away.team?.shortDisplayName || away.team?.displayName || '-',
+          logo: away.team?.logo || '',
+          score: away.score ?? ''
+        }
+      };
+    });
+
+    const data = {
+      path: cleanPath,
+      leagueName: json.leagues?.[0]?.name || cleanPath,
+      events
+    };
+    scoresCache.set(cleanPath, { fetchedAt: now, data });
+    return data;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 function mapStandingsEntries(entries, sportPath) {
   const getStat = (stats, names) => {
@@ -263,6 +317,19 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
       return res.end(JSON.stringify({ error: 'Falha ao obter classificação real: ' + err.message }));
+    }
+  }
+
+  if (safePath === '/api/scores') {
+    const urlObj = new URL(req.url, `http://localhost:${PORT}`);
+    const sportPath = urlObj.searchParams.get('path') || 'soccer/por.1';
+    try {
+      const scores = await getLiveScores(sportPath);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify(scores));
+    } catch (err) {
+      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ error: 'Falha ao obter resultados: ' + err.message }));
     }
   }
 

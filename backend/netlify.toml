@@ -11,3 +11,8 @@
   from = "/api/standings"
   to = "/.netlify/functions/standings"
   status = 200
+
+[[redirects]]
+  from = "/api/scores"
+  to = "/.netlify/functions/scores"
+  status = 200

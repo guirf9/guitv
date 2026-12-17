@@ -41,6 +41,7 @@
         <button class="main-tab active" data-view="home" role="tab" aria-selected="true">Início</button>
         <button class="main-tab" data-view="player" role="tab" aria-selected="false">Player</button>
         <button class="main-tab" data-view="guide" role="tab" aria-selected="false">Programação</button>
+        <button class="main-tab" data-view="scores" role="tab" aria-selected="false">Resultados</button>
       </nav>
 
       <div class="navbar-actions">
@@ -95,6 +96,14 @@
       </div>
     </div>
 
+    <!-- Favorites Highlights (when user has favorites) -->
+    <div class="home-section hidden" id="homeFavoritesSection">
+      <div class="home-section-head">
+        <h2 class="home-section-title">⭐ Os Teus Favoritos</h2>
+      </div>
+      <div class="quick-chips" id="homeFavoritesGrid"></div>
+    </div>
+
     <!-- Live Now Highlights -->
     <div class="home-section">
       <div class="home-section-head">
@@ -143,6 +152,9 @@
           </div>
         </div>
         <div class="player-header-actions">
+          <button class="btn-ghost btn-sm" id="multiScreenBtn" title="Ver 2 canais ao mesmo tempo">
+            Multi-Ecrã
+          </button>
           <button class="btn-ghost btn-sm" id="pipBtn" title="Picture-in-Picture (Janela Flutuante)">
             PiP
           </button>
@@ -156,25 +168,44 @@
         </div>
       </div>
 
-      <!-- 16:9 Player -->
-      <div class="video-wrapper">
-        <video id="videoPlayer" controls playsinline webkit-playsinline preload="metadata" class="hidden"></video>
-        <iframe id="iframePlayer" class="iframe-player" title="Player do Canal" allowfullscreen
-          sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"></iframe>
+      <!-- 16:9 Player Stage (Supports Multi-Screen) -->
+      <div class="players-stage" id="playersStage">
+        <div class="video-wrapper">
+          <video id="videoPlayer" controls playsinline webkit-playsinline preload="metadata" class="hidden"></video>
+          <iframe id="iframePlayer" class="iframe-player" title="Player do Canal" allowfullscreen
+            sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"></iframe>
 
-        <div class="player-overlay hidden" id="playerOverlay">
-          <div class="overlay-content">
-            <div class="spinner" id="overlaySpinner"></div>
-            <p id="overlayMessage">A carregar stream...</p>
+          <div class="player-overlay hidden" id="playerOverlay">
+            <div class="overlay-content">
+              <div class="spinner" id="overlaySpinner"></div>
+              <p id="overlayMessage">A carregar stream...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="player2-box hidden" id="player2Box">
+          <div class="player2-bar">
+            <span class="player2-label">Ecrã 2:</span>
+            <select id="player2ChannelSelect" class="league-select" aria-label="Canal do Ecrã 2"></select>
+          </div>
+          <div class="video-wrapper">
+            <video id="videoPlayer2" controls playsinline webkit-playsinline preload="metadata" class="hidden"></video>
+            <iframe id="iframePlayer2" class="iframe-player" title="Player Secundário" allowfullscreen
+              sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"></iframe>
           </div>
         </div>
       </div>
 
-      <!-- Player Options Bar -->
+      <!-- Player Options & Zapping Bar -->
       <div class="player-controls-bar">
         <div class="options-list" id="optionsList">
           <span class="bar-label">Opções:</span>
+        </div>
+        <div class="zapping-controls">
+          <button class="btn-ghost btn-sm" id="prevChannelBtn" title="Canal anterior">◀ Anterior</button>
+          <button class="btn-ghost btn-sm" id="nextChannelBtn" title="Próximo canal">Próximo ▶</button>
         </div>
       </div>
 
@@ -229,6 +260,31 @@
       </div>
     </div>
     <div class="guide-grid" id="guideGrid"></div>
+  </section>
+
+  <!-- Resultados (Live Scores) View -->
+  <section class="container scores-view hidden" id="scores-view">
+    <div class="guide-header">
+      <div>
+        <h1 class="guide-title">Resultados em Direto</h1>
+        <p class="guide-subtitle">Jogos de hoje e placares reais atualizados automaticamente</p>
+      </div>
+      <div class="scores-controls">
+        <select id="scoresLeagueSelect" class="league-select" aria-label="Competição dos resultados">
+          <option value="soccer/por.1">Liga Portugal Betclic</option>
+          <option value="soccer/eng.1">Premier League</option>
+          <option value="soccer/esp.1">La Liga</option>
+          <option value="soccer/ita.1">Serie A</option>
+          <option value="soccer/ger.1">Bundesliga</option>
+          <option value="soccer/fra.1">Ligue 1</option>
+          <option value="soccer/uefa.champions">Champions League</option>
+          <option value="basketball/nba">NBA</option>
+          <option value="football/nfl">NFL</option>
+        </select>
+        <button class="btn-ghost btn-sm" id="refreshScoresBtn">↻ Atualizar</button>
+      </div>
+    </div>
+    <div class="scores-grid" id="scoresGrid"></div>
   </section>
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
