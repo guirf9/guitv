@@ -32,6 +32,7 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+          npx --yes @capacitor/assets generate --android
 
       - name: Allow cleartext HTTP & Internet in AndroidManifest.xml
         run: |

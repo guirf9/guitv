@@ -26,6 +26,7 @@ jobs:
             npx cap add ios
           fi
           npx cap sync ios
+          npx --yes @capacitor/assets generate --ios
 
       - name: Configure ATS & Playback in Info.plist
         run: |
