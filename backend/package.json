@@ -1,0 +1,9 @@
+{
+  "name": "guitv",
+  "version": "1.0.0",
+  "description": "Portal de Futebol em Direto e Canais Desportivos",
+  "scripts": {
+    "dev": "npx --yes serve . -l 3000",
+    "start": "node server.js"
+  }
+}
