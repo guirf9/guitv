@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>guiTV — Player &amp; Canais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#inicio" class="brand" id="brandLogo">
+        <span class="brand-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"></polygon>
+          </svg>
+        </span>
+        <span class="brand-text">gui<span class="accent">TV</span></span>
+        <span class="live-pill-nav"><span class="dot"></span>PORTUGAL</span>
+      </a>
+
+      <nav class="main-tabs" role="tablist" aria-label="Secções">
+        <button class="main-tab active" data-view="home" role="tab" aria-selected="true">Início</button>
+        <button class="main-tab" data-view="player" role="tab" aria-selected="false">Player</button>
+        <button class="main-tab" data-view="guide" role="tab" aria-selected="false">Programação</button>
+      </nav>
+
+      <div class="navbar-actions">
+        <div class="search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="searchInput" placeholder="Procurar canal..." aria-label="Procurar canal" />
+        </div>
+        <button class="icon-btn" id="theaterBtn" title="Modo Teatro">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Home View -->
+  <section class="container home-view" id="home-view">
+    <div class="home-hero">
+      <div class="hero-content">
+        <span class="hero-badge"><span class="dot"></span> TELEVISÃO &amp; DESPORTO EM DIRETO</span>
+        <h1 class="hero-title">O curso <span class="accent">tá pago</span></h1>
+        <p class="hero-subtitle">
+          Acompanha os principais canais portugueses e desportivos num player rápido, com programação real em tempo real e classificações automáticas de futebol, NBA e Fórmula 1.
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary hero-btn" id="homeGoPlayerBtn">▶ Ver Canais em Direto</button>
+          <button class="btn-ghost hero-btn" id="homeGoGuideBtn">📅 Ver Programação Real</button>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat-card">
+          <span class="hero-stat-num">19</span>
+          <span class="hero-stat-label">Canais PT &amp; Desporto</span>
+        </div>
+        <div class="hero-stat-card">
+          <span class="hero-stat-num">EPG</span>
+          <span class="hero-stat-label">Programação Real ao Minuto</span>
+        </div>
+        <div class="hero-stat-card">
+          <span class="hero-stat-num">Multi</span>
+          <span class="hero-stat-label">Futebol, NBA &amp; F1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Now Highlights -->
+    <div class="home-section">
+      <div class="home-section-head">
+        <h2 class="home-section-title">A dar agora no Desporto</h2>
+        <button class="btn-ghost btn-sm" id="homeSeeAllGuideBtn">Ver toda a programação →</button>
+      </div>
+      <div class="home-live-grid" id="homeLiveGrid"></div>
+    </div>
+
+    <!-- Quick Channels & Quick Standings -->
+    <div class="home-two-col">
+      <div class="home-panel">
+        <h2 class="home-section-title">Acesso Rápido aos Canais</h2>
+        <p class="home-panel-sub">Clica num canal para abrir imediatamente o player</p>
+        <div class="quick-chips" id="homeQuickChannels"></div>
+      </div>
+
+      <div class="home-panel">
+        <h2 class="home-section-title">Classificações em Direto</h2>
+        <p class="home-panel-sub">Consulta já a tabela real de qualquer competição</p>
+        <div class="quick-chips" id="homeQuickLeagues">
+          <button class="quick-chip league-chip" data-league="soccer/por.1">🇵🇹 Liga Portugal</button>
+          <button class="quick-chip league-chip" data-league="soccer/eng.1">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</button>
+          <button class="quick-chip league-chip" data-league="soccer/esp.1">🇪🇸 La Liga</button>
+          <button class="quick-chip league-chip" data-league="soccer/ita.1">🇮🇹 Serie A</button>
+          <button class="quick-chip league-chip" data-league="soccer/uefa.champions">⭐ Champions League</button>
+          <button class="quick-chip league-chip" data-league="basketball/nba">🏀 NBA</button>
+          <button class="quick-chip league-chip" data-league="racing/f1">🏎️ Fórmula 1</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Player View -->
+  <main class="container main-layout hidden" id="player-view">
+    <!-- Player Column -->
+    <section class="player-card" id="player-section">
+      <div class="player-header">
+        <div class="now-playing">
+          <span class="status-badge live">
+            <span class="dot"></span> AO VIVO
+          </span>
+          <div class="now-playing-info">
+            <h1 class="player-title" id="playerTitle">Sport TV</h1>
+            <p class="player-subtitle" id="playerSubtitle">Opção 1</p>
+          </div>
+        </div>
+        <div class="player-header-actions">
+          <button class="btn-ghost btn-sm" id="toggleStandingsBtn" title="Ver classificação real da liga">
+            Classificação
+          </button>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-sm" id="openExternalBtn"
+            title="Abrir player numa nova aba">
+            Abrir Nova Aba ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- 16:9 Player -->
+      <div class="video-wrapper">
+        <video id="videoPlayer" controls playsinline preload="metadata" crossorigin="anonymous" class="hidden"></video>
+        <iframe id="iframePlayer" class="iframe-player" title="Player do Canal" allowfullscreen
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="no-referrer"></iframe>
+
+        <div class="player-overlay hidden" id="playerOverlay">
+          <div class="overlay-content">
+            <div class="spinner" id="overlaySpinner"></div>
+            <p id="overlayMessage">A carregar stream...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player Options Bar -->
+      <div class="player-controls-bar">
+        <div class="options-list" id="optionsList">
+          <span class="bar-label">Opções:</span>
+        </div>
+      </div>
+
+      <!-- Real League Standings Drawer -->
+      <div class="standings-drawer hidden" id="standingsDrawer">
+        <div class="standings-drawer-head">
+          <div class="standings-title-wrap">
+            <h3 class="standings-title" id="standingsTitle">Classificação</h3>
+            <span class="standings-badge" id="standingsDetectedBadge">Liga detetada</span>
+          </div>
+          <div class="standings-actions">
+            <select id="leagueSelect" class="league-select" aria-label="Selecionar liga">
+              <option value="por.1">Liga Portugal Betclic</option>
+              <option value="eng.1">Premier League</option>
+              <option value="esp.1">La Liga</option>
+              <option value="ita.1">Serie A</option>
+              <option value="ger.1">Bundesliga</option>
+              <option value="fra.1">Ligue 1</option>
+              <option value="uefa.champions">Champions League</option>
+              <option value="uefa.europa">Liga Europa</option>
+            </select>
+            <button type="button" class="btn-ghost btn-sm" id="closeStandingsBtn">Fechar</button>
+          </div>
+        </div>
+        <div class="standings-body" id="standingsBody"></div>
+      </div>
+    </section>
+
+    <!-- Channels List Sidebar -->
+    <aside class="channels-sidebar">
+      <div class="sidebar-card">
+        <div class="sidebar-header">
+          <h2 class="sidebar-title">Canais</h2>
+          <span class="count-pill" id="channelCountPill">0 canais</span>
+        </div>
+        <div class="channels-list" id="channelsList"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Programação (TV Guide) View -->
+  <section class="container guide-view hidden" id="guide-view">
+    <div class="guide-header">
+      <div>
+        <h1 class="guide-title">Programação TV</h1>
+        <p class="guide-subtitle">Clica num programa a dar agora para abrir diretamente o canal no player</p>
+      </div>
+      <div class="guide-filters" id="guideFilters">
+        <button class="filter-pill active" data-cat="all">Todos</button>
+        <button class="filter-pill" data-cat="sports">Desporto</button>
+        <button class="filter-pill" data-cat="general">Generalistas</button>
+      </div>
+    </div>
+    <div class="guide-grid" id="guideGrid"></div>
+  </section>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+</body>
+
+</html>

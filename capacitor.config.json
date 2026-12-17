@@ -1,0 +1,12 @@
+{
+  "appId": "com.guitv.app",
+  "appName": "guiTV",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false
+  }
+}
