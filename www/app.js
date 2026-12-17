@@ -82,13 +82,22 @@
 
     epgPromise = (async () => {
       try {
-        const res = await fetch('/api/epg');
-        const contentType = res.headers.get('content-type') || '';
-        if (!contentType.includes('application/json')) {
-          throw new Error('Endpoint /api/epg indisponível neste servidor.');
+        let data = null;
+        try {
+          const res = await fetch('/api/epg');
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('application/json')) {
+            data = await res.json();
+          }
+        } catch {}
+
+        if (!data) {
+          const snapRes = await fetch('./epg_snapshot.json');
+          if (!snapRes.ok) throw new Error('Programação indisponível.');
+          const snap = await snapRes.json();
+          data = { channels: snap.data || snap.channels || {} };
         }
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
         state.epg = data.channels || {};
         state.epgLoading = false;
         updatePlayerSubtitle();
@@ -445,13 +454,58 @@
     standingsBody.innerHTML = '<div class="empty-state">A carregar classificação real...</div>';
 
     try {
-      const res = await fetch(`/api/standings?path=${encodeURIComponent(sportPath)}`);
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        throw new Error('Endpoint /api/standings indisponível neste servidor.');
+      let data = null;
+      try {
+        const res = await fetch(`/api/standings?path=${encodeURIComponent(sportPath)}`);
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          data = await res.json();
+        }
+      } catch {}
+
+      if (!data) {
+        const espnRes = await fetch(`https://site.api.espn.com/apis/v2/sports/${sportPath}/standings`);
+        if (!espnRes.ok) throw new Error(`Standings HTTP ${espnRes.status}`);
+        const json = await espnRes.json();
+        const isSoccer = sportPath.startsWith('soccer/');
+        const isRacing = sportPath.startsWith('racing/');
+        const getStat = (stats, names) => {
+          for (const n of names) {
+            const s = (stats || []).find((x) => x.name === n);
+            if (s) return s.displayValue ?? s.value ?? '-';
+          }
+          return '-';
+        };
+        const mapEntries = (entries) => {
+          const rows = (entries || []).map((entry, idx) => {
+            const stats = entry.stats || [];
+            return {
+              pos: Number(getStat(stats, ['rank', 'playoffSeed'])) || idx + 1,
+              name: entry.team?.displayName || entry.athlete?.displayName || entry.team?.name || '-',
+              logo: entry.team?.logos?.[0]?.href || entry.athlete?.flag?.href || '',
+              played: isSoccer ? getStat(stats, ['gamesPlayed']) : isRacing ? getStat(stats, ['starts', 'wins']) : getStat(stats, ['gamesPlayed', 'wins']),
+              wins: getStat(stats, ['wins']),
+              draws: isSoccer ? getStat(stats, ['ties']) : '-',
+              losses: getStat(stats, ['losses']),
+              gd: isSoccer ? getStat(stats, ['pointDifferential']) : getStat(stats, ['differential', 'winPercent']),
+              pts: isSoccer ? getStat(stats, ['points']) : isRacing ? getStat(stats, ['championshipPts', 'points']) : getStat(stats, ['winPercent', 'points'])
+            };
+          });
+          rows.sort((a, b) => a.pos - b.pos);
+          return rows;
+        };
+
+        const groups = [];
+        if (Array.isArray(json.children) && json.children.length) {
+          for (const child of json.children) {
+            const entries = child.standings?.entries || [];
+            if (entries.length) groups.push({ groupName: child.name || child.shortName || '', rows: mapEntries(entries) });
+          }
+        } else if (json.standings?.entries?.length) {
+          groups.push({ groupName: '', rows: mapEntries(json.standings.entries) });
+        }
+        data = { path: sportPath, leagueName: json.name || (sportPath === 'racing/f1' ? 'Fórmula 1' : sportPath), groups };
       }
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
       standingsTitle.textContent = data.leagueName || 'Classificação';
       if (!data.groups || !data.groups.length) {

@@ -3,10 +3,17 @@
   "appName": "guiTV",
   "webDir": "www",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "allowNavigation": ["*"]
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
   },
   "ios": {
     "contentInset": "automatic",
-    "allowsLinkPreview": false
+    "allowsLinkPreview": false,
+    "limitsNavigationsToAppBoundDomains": false
   }
 }
