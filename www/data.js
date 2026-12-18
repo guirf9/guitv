@@ -9,7 +9,8 @@ const CHANNELS = [
     color: '#0284c7',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT1' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv&height=400&width=600' }
     ]
   },
   {
@@ -21,7 +22,8 @@ const CHANNELS = [
     color: '#0369a1',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT2' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv2' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv2' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv2&height=400&width=600' }
     ]
   },
   {
@@ -33,7 +35,8 @@ const CHANNELS = [
     color: '#0ea5e9',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT3' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv3' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv3' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv3&height=400&width=600' }
     ]
   },
   {
@@ -45,7 +48,8 @@ const CHANNELS = [
     color: '#0284c7',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT4' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv4' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv4' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv4&height=400&width=600' }
     ]
   },
   {
@@ -57,7 +61,8 @@ const CHANNELS = [
     color: '#0369a1',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT5' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv5' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv5' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv5&height=400&width=600' }
     ]
   },
   {
@@ -103,7 +108,8 @@ const CHANNELS = [
     color: '#1e293b',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/ELEVEN1' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://meteflix.pro/channel/dazn-854' }
     ]
   },
   {
@@ -139,7 +145,8 @@ const CHANNELS = [
     color: '#b91c1c',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/Canal11' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/canal11' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/canal11' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=canal11&height=400&width=600' }
     ]
   },
   {
