@@ -2044,19 +2044,185 @@ button, a, select, input {
   font-weight: 700;
 }
 
+@media (max-width: 768px) {
+  html,
+  body {
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  select,
+  input {
+    touch-action: manipulation;
+  }
+
+  .navbar {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .home-view,
+  .main-layout,
+  .guide-view,
+  .scores-view {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 16px;
+    right: 16px;
+    text-align: center;
+  }
+
+  /* Player header actions: single horizontal scrollable row */
+  .player-header-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+    padding-bottom: 2px;
+  }
+
+  .player-header-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .player-header-actions > * {
+    flex-shrink: 0;
+  }
+
+  /* Scores controls */
+  .scores-controls {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+
+  .scores-controls .league-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .fs-toolbar {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .fs-status-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .fs-status-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .fs-status-tabs .filter-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .fs-right-controls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fs-date-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .fs-date-input {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .fs-search-input {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .search-box input {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 640px) {
   .fs-match-row {
-    grid-template-columns: 28px 64px 1fr auto;
-    padding: 9px 10px;
+    grid-template-columns: 26px 58px 1fr auto;
+    padding: 10px 10px;
     gap: 6px;
+  }
+
+  .fs-team-line {
+    font-size: 0.84rem;
+  }
+
+  .fs-match-time {
+    font-size: 0.72rem;
+  }
+
+  /* Native Bottom Sheet Modal on Mobile */
+  .fs-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .fs-modal-card {
+    max-width: 100%;
+    max-height: 92vh;
+    border-radius: 18px 18px 0 0;
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .fs-modal-scoreboard {
+    padding: 14px 12px;
+    gap: 8px;
+  }
+
+  .fs-modal-team {
+    font-size: 0.82rem;
+    gap: 6px;
+  }
+
+  .fs-modal-team img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .fs-modal-score {
+    font-size: 1.55rem;
+  }
+
+  .fs-modal-tabs {
+    scrollbar-width: none;
+    padding: 8px 12px;
+  }
+
+  .fs-modal-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .fs-modal-tabs .filter-pill {
+    flex-shrink: 0;
+  }
+
+  .fs-modal-body {
+    padding: 12px;
   }
 
   .fs-form-grid,
   .fs-lineups-grid {
     grid-template-columns: 1fr;
-  }
-
-  .fs-search-input {
-    width: 100%;
   }
 }
