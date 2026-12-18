@@ -42,6 +42,7 @@
   const theaterBtn = document.getElementById('theaterBtn');
   const pipBtn = document.getElementById('pipBtn');
   const multiScreenBtn = document.getElementById('multiScreenBtn');
+  const antiPopupBtn = document.getElementById('antiPopupBtn');
   const playersStage = document.getElementById('playersStage');
   const player2Box = document.getElementById('player2Box');
   const player2ChannelSelect = document.getElementById('player2ChannelSelect');
@@ -913,6 +914,25 @@
 
   player2ChannelSelect.innerHTML = CHANNELS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
   player2ChannelSelect.value = state.player2ChannelId;
+
+  let antiPopupEnabled = true;
+  if (antiPopupBtn) {
+    antiPopupBtn.addEventListener('click', () => {
+      antiPopupEnabled = !antiPopupEnabled;
+      antiPopupBtn.classList.toggle('active', antiPopupEnabled);
+      if (antiPopupEnabled) {
+        iframePlayer.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');
+        iframePlayer2.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');
+        showToast('🛡️ Anti-Popup ativado.');
+      } else {
+        iframePlayer.removeAttribute('sandbox');
+        iframePlayer2.removeAttribute('sandbox');
+        showToast('Anti-Popup desativado para este player.');
+      }
+      updatePlayer();
+      if (state.multiScreen) loadPlayer2(player2ChannelSelect.value);
+    });
+  }
 
   multiScreenBtn.addEventListener('click', () => {
     state.multiScreen = !state.multiScreen;
