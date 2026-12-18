@@ -24,6 +24,8 @@
     favorites: loadJsonStorage('guitv_favorites', []),
     reminders: loadJsonStorage('guitv_reminders', []),
     favMatches: loadJsonStorage('guitv_fav_matches', []),
+    alertsEnabled: loadJsonStorage('guitv_score_alerts', false),
+    lastFavSnapshot: new Map(),
     scoresStatus: 'all',
     scoresDate: new Date().toISOString().slice(0, 10),
     scoresSearch: '',
@@ -71,6 +73,8 @@
   const playerView = document.getElementById('player-view');
   const guideView = document.getElementById('guide-view');
   const scoresView = document.getElementById('scores-view');
+  const zappingBar = document.getElementById('zappingBar');
+  const scoresAlertsBtn = document.getElementById('scoresAlertsBtn');
   const scoresLeagueSelect = document.getElementById('scoresLeagueSelect');
   const refreshScoresBtn = document.getElementById('refreshScoresBtn');
   const scoresGrid = document.getElementById('scoresGrid');
@@ -158,7 +162,9 @@
         state.epgLoading = false;
         updatePlayerSubtitle();
         renderHome();
+        renderZappingBar();
         if (state.view === 'guide') renderGuide();
+        if (state.view === 'scores' && state.scoresEvents.length) renderScoresList();
         if (!standingsDrawer.classList.contains('hidden')) {
           const ch = getChannel(state.channelId);
           if (ch.category === 'sports') {
@@ -736,6 +742,7 @@
     renderOptions(channel);
     renderChannels();
     loadOption(option);
+    renderZappingBar();
 
     const isSports = channel.category === 'sports';
     toggleStandingsBtn.classList.toggle('hidden', !isSports);
@@ -1040,9 +1047,99 @@
     return d.toISOString().slice(0, 10);
   }
 
-  function findLiveChannelForMatch(homeName, awayName) {
+  function renderZappingBar() {
+    if (!zappingBar) return;
+    if (!state.epg) {
+      zappingBar.classList.add('hidden');
+      return;
+    }
+    const now = Date.now();
+    const items = [];
+    for (const ch of CHANNELS) {
+      if (ch.id === state.channelId || ch.category !== 'sports') continue;
+      const g = getChannelGuide(ch);
+      const cur = (g.programs || []).find((p) => now >= p.start && now < p.stop);
+      if (cur?.title) {
+        items.push({ ch, title: cur.title });
+      }
+    }
+    if (!items.length) {
+      zappingBar.classList.add('hidden');
+      return;
+    }
+    zappingBar.classList.remove('hidden');
+    zappingBar.innerHTML = `<span class="bar-label">A dar agora:</span><div class="zapping-chips">${items
+      .slice(0, 8)
+      .map(
+        ({ ch, title }) =>
+          `<button type="button" class="zapping-chip" data-zap-ch="${ch.id}" title="${ch.name}: ${title}"><span class="zapping-badge" style="background:${ch.color}">${ch.short}</span><span class="zapping-prog">${title}</span></button>`
+      )
+      .join('')}</div>`;
+  }
+
+  if (zappingBar) {
+    zappingBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.zapping-chip');
+      if (btn) selectChannel(btn.dataset.zapCh);
+    });
+  }
+
+  function playGoalSound() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        gain.gain.setValueAtTime(0.14, now + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + 0.36);
+      });
+    } catch {}
+  }
+
+  function checkFavoriteAlerts(events) {
+    if (!state.favMatches.length) return;
+    for (const ev of events) {
+      if (!state.favMatches.includes(ev.id)) continue;
+      const prev = state.lastFavSnapshot.get(ev.id);
+      const curScore = `${ev.home.score}-${ev.away.score}`;
+      if (prev) {
+        if (prev.state === 'pre' && ev.state === 'in') {
+          const msg = `⚽ Começou: ${ev.home.name} vs ${ev.away.name}`;
+          showToast(msg);
+          if (state.alertsEnabled) {
+            playGoalSound();
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('guiTV • Início de Jogo', { body: msg });
+            }
+          }
+        } else if (ev.state === 'in' && prev.score !== curScore) {
+          const msg = `⚽ GOLO/PLACAR! ${ev.home.name} ${ev.home.score} - ${ev.away.score} ${ev.away.name}`;
+          showToast(msg);
+          if (state.alertsEnabled) {
+            playGoalSound();
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('guiTV • Alteração no Placar', { body: msg });
+            }
+          }
+        }
+      }
+      state.lastFavSnapshot.set(ev.id, { state: ev.state, score: curScore });
+    }
+  }
+
+  function findLiveChannelForMatch(homeName, awayName, matchDateIso = '', matchState = 'in') {
     if (!state.epg) return null;
     const now = Date.now();
+    const matchMs = matchDateIso ? new Date(matchDateIso).getTime() : 0;
     const cleanWords = (name) =>
       (name || '')
         .normalize('NFD')
@@ -1055,18 +1152,25 @@
     const awayWords = cleanWords(awayName);
     if (!homeWords.length && !awayWords.length) return null;
 
-    for (const ch of CHANNELS) {
-      const g = getChannelGuide(ch);
-      const cur = (g.programs || []).find((p) => now >= p.start && now < p.stop);
-      if (!cur || !cur.title) continue;
-      const titleNorm = cur.title
+    const matchesWords = (title) => {
+      const titleNorm = (title || '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase();
-      const hitHome = homeWords.some((w) => titleNorm.includes(w));
-      const hitAway = awayWords.some((w) => titleNorm.includes(w));
-      if (hitHome || hitAway) {
-        return { channel: ch, program: cur.title };
+      return homeWords.some((w) => titleNorm.includes(w)) || awayWords.some((w) => titleNorm.includes(w));
+    };
+
+    for (const ch of CHANNELS) {
+      const g = getChannelGuide(ch);
+      const programs = g.programs || [];
+      if (matchState === 'in') {
+        const cur = programs.find((p) => now >= p.start && now < p.stop && p.title && matchesWords(p.title));
+        if (cur) return { channel: ch, program: cur.title, startMs: cur.start, isFuture: false };
+      } else if (matchState === 'pre' && matchMs) {
+        const upcoming = programs.find(
+          (p) => p.stop > now && Math.abs(p.start - matchMs) <= 2 * 3600 * 1000 && p.title && matchesWords(p.title)
+        );
+        if (upcoming) return { channel: ch, program: upcoming.title, startMs: upcoming.start, isFuture: true };
       }
     }
     return null;
@@ -1180,8 +1284,8 @@
                 : isPre
                   ? `<span class="fs-time">${ev.date ? formatTime(new Date(ev.date).getTime()) : ev.detail}</span>`
                   : `<span class="fs-time post">${ev.detail || 'FIM'}</span>`;
-              const liveMatch = isLive ? findLiveChannelForMatch(ev.home.name, ev.away.name) : null;
-              const liveCh = liveMatch?.channel || null;
+              const tvMatch = ev.state !== 'post' ? findLiveChannelForMatch(ev.home.name, ev.away.name, ev.date, ev.state) : null;
+              const liveCh = tvMatch?.channel || null;
               return `
             <div class="fs-match-row ${isLive ? 'is-live' : ''}" data-event-id="${ev.id}" data-path="${ev.path}">
               <button type="button" class="fs-fav-btn ${isFav ? 'active' : ''}" data-fav-id="${ev.id}" title="Favorito">${isFav ? '★' : '☆'}</button>
@@ -1203,7 +1307,13 @@
                 </div>
               </div>
               <div class="fs-match-actions">
-                ${liveCh ? `<button type="button" class="fs-watch-btn" data-watch-ch="${liveCh.id}" title="Ver em direto em ${liveCh.name}">📺 ${liveCh.short}</button>` : ''}
+                ${
+                  liveCh
+                    ? tvMatch.isFuture
+                      ? `<button type="button" class="fs-tv-badge" data-watch-ch="${liveCh.id}" title="Transmissão prevista em ${liveCh.name}: ${tvMatch.program}">📺 ${liveCh.short} • ${formatTime(tvMatch.startMs)}</button>`
+                      : `<button type="button" class="fs-watch-btn" data-watch-ch="${liveCh.id}" title="Ver em direto em ${liveCh.name}">📺 ${liveCh.short}</button>`
+                    : ''
+                }
                 <span class="fs-detail-arrow">›</span>
               </div>
             </div>`;
@@ -1234,6 +1344,7 @@
         }
       });
       state.scoresEvents = events;
+      checkFavoriteAlerts(events);
       renderScoresList();
     } catch (err) {
       if (!silent) {
@@ -1301,6 +1412,37 @@
       }))
     }));
 
+    const h2hSeries = (json.seasonseries || []).find((s) => s.type === 'head-to-head') || json.seasonseries?.[0];
+    const h2h = h2hSeries
+      ? {
+          summary: h2hSeries.summary || h2hSeries.shortSummary || '',
+          events: (h2hSeries.events || []).slice(0, 8).map((ev) => {
+            const cs = ev.competitors || [];
+            const h = cs.find((c) => c.homeAway === 'home') || cs[0] || {};
+            const a = cs.find((c) => c.homeAway === 'away') || cs[1] || {};
+            return {
+              date: ev.date || '',
+              competition: ev.competitionName || '',
+              home: { name: h.team?.displayName || h.team?.abbreviation || '-', logo: h.team?.logo || '', score: h.score ?? '-', winner: Boolean(h.winner) },
+              away: { name: a.team?.displayName || a.team?.abbreviation || '-', logo: a.team?.logo || '', score: a.score ?? '-', winner: Boolean(a.winner) }
+            };
+          })
+        }
+      : null;
+
+    const leaders = (json.leaders || []).map((t) => ({
+      teamName: t.team?.displayName || '',
+      categories: (t.leaders || []).slice(0, 2).map((cat) => ({
+        name: cat.displayName || cat.name || '',
+        items: (cat.leaders || []).slice(0, 3).map((l) => ({
+          name: l.athlete?.shortName || l.athlete?.displayName || '-',
+          jersey: l.athlete?.jersey || '',
+          value: l.mainStat?.value || l.displayValue || '-',
+          summary: l.summary || ''
+        }))
+      }))
+    }));
+
     return {
       id: eventId,
       path: sportPath,
@@ -1316,7 +1458,9 @@
       keyEvents,
       stats,
       rosters,
-      lastFive
+      lastFive,
+      h2h,
+      leaders
     };
   }
 
@@ -1387,26 +1531,77 @@
         })
         .join('')}</div>`;
     } else if (tab === 'lineups') {
-      if (!m.rosters?.length) {
+      const leadersHtml = m.leaders?.length
+        ? `<div class="fs-leaders-section">
+            <h4>Melhores Marcadores &amp; Destaques</h4>
+            <div class="fs-lineups-grid">${m.leaders
+              .map(
+                (team) => `<div class="fs-lineup-col">
+                <div class="fs-form-name">${team.teamName}</div>
+                ${team.categories
+                  .map(
+                    (cat) => `<div class="fs-leader-cat">
+                    <span class="fs-leader-cat-title">${cat.name}</span>
+                    ${cat.items
+                      .map(
+                        (it) => `<div class="fs-player-row">
+                        <span class="fs-jersey">${it.jersey || '-'}</span>
+                        <span class="fs-player-name">${it.name}</span>
+                        <span class="fs-player-pos"><strong>${it.value}</strong></span>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>`
+                  )
+                  .join('')}
+              </div>`
+              )
+              .join('')}</div>
+          </div>`
+        : '';
+
+      if (!m.rosters?.length && !leadersHtml) {
         matchModalBody.innerHTML = '<div class="empty-state">Onzes iniciais ainda não divulgados.</div>';
         return;
       }
-      matchModalBody.innerHTML = `<div class="fs-lineups-grid">${m.rosters
-        .map(
-          (r) => `<div class="fs-lineup-col">
-          <h4>${r.teamName} ${r.formation ? `<span class="fs-formation">${r.formation}</span>` : ''}</h4>
-          <div class="fs-players-list">${r.players
+      const rostersHtml = m.rosters?.length
+        ? `<div class="fs-lineups-grid">${m.rosters
             .map(
-              (p) => `<div class="fs-player-row ${p.starter ? 'starter' : 'sub'}">
-              <span class="fs-jersey">${p.jersey || '-'}</span>
-              <span class="fs-player-name">${p.name}</span>
-              <span class="fs-player-pos">${p.position}</span>
+              (r) => `<div class="fs-lineup-col">
+              <h4>${r.teamName} ${r.formation ? `<span class="fs-formation">${r.formation}</span>` : ''}</h4>
+              <div class="fs-players-list">${r.players
+                .map(
+                  (p) => `<div class="fs-player-row ${p.starter ? 'starter' : 'sub'}">
+                  <span class="fs-jersey">${p.jersey || '-'}</span>
+                  <span class="fs-player-name">${p.name}</span>
+                  <span class="fs-player-pos">${p.position}</span>
+                </div>`
+                )
+                .join('')}</div>
             </div>`
             )
-            .join('')}</div>
-        </div>`
-        )
-        .join('')}</div>`;
+            .join('')}</div>`
+        : '';
+      matchModalBody.innerHTML = rostersHtml + leadersHtml;
+    } else if (tab === 'h2h') {
+      if (!m.h2h?.events?.length) {
+        matchModalBody.innerHTML = '<div class="empty-state">Sem histórico de confrontos diretos disponíveis.</div>';
+        return;
+      }
+      matchModalBody.innerHTML = `
+        ${m.h2h.summary ? `<div class="fs-h2h-summary">${m.h2h.summary}</div>` : ''}
+        <div class="fs-h2h-list">${m.h2h.events
+          .map(
+            (ev) => `<div class="fs-h2h-row">
+            <div class="fs-h2h-meta">${ev.date ? new Date(ev.date).toLocaleDateString('pt-PT') : ''} • ${ev.competition}</div>
+            <div class="fs-h2h-scoreline">
+              <span class="${ev.home.winner ? 'winner' : ''}">${ev.home.name}</span>
+              <strong>${ev.home.score} - ${ev.away.score}</strong>
+              <span class="${ev.away.winner ? 'winner' : ''}">${ev.away.name}</span>
+            </div>
+          </div>`
+          )
+          .join('')}</div>`;
     } else if (tab === 'standings') {
       matchModalBody.innerHTML = '<div class="empty-state">A carregar classificação...</div>';
       try {
@@ -1430,8 +1625,13 @@
       state.activeMatch = m;
       const isLive = m.state === 'in';
       const isPre = m.state === 'pre';
-      const liveMatch = m.state !== 'post' ? findLiveChannelForMatch(m.home.name, m.away.name) : null;
+      const liveMatch = m.state !== 'post' ? findLiveChannelForMatch(m.home.name, m.away.name, m.date, m.state) : null;
       const liveCh = liveMatch?.channel || null;
+      const watchBtnLabel = liveCh
+        ? liveMatch.isFuture
+          ? `📺 Dá na ${liveCh.name} (${formatTime(liveMatch.startMs)})`
+          : `▶ Ver em Direto na ${liveCh.name}`
+        : '';
       matchModalLeague.textContent = `${m.leagueName} • ${m.date ? new Date(m.date).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}`;
       matchModalScoreboard.innerHTML = `
         <div class="fs-modal-team">
@@ -1441,7 +1641,7 @@
         <div class="fs-modal-score-box">
           <div class="fs-modal-score">${isPre ? 'vs' : `${m.home.score} - ${m.away.score}`}</div>
           <div class="fs-modal-status ${isLive ? 'live' : ''}">${isLive ? `🔴 ${m.detail || 'AO VIVO'}` : m.detail}</div>
-          ${liveCh ? `<button type="button" class="fs-modal-watch-btn" id="modalWatchChannelBtn" data-ch-id="${liveCh.id}">▶ Ver em Direto na ${liveCh.name}</button>` : ''}
+          ${liveCh ? `<button type="button" class="fs-modal-watch-btn" id="modalWatchChannelBtn" data-ch-id="${liveCh.id}">${watchBtnLabel}</button>` : ''}
         </div>
         <div class="fs-modal-team">
           ${m.away.logo ? `<img src="${m.away.logo}" alt="" />` : ''}
@@ -1475,7 +1675,7 @@
       return;
     }
 
-    const watchBtn = e.target.closest('.fs-watch-btn');
+    const watchBtn = e.target.closest('.fs-watch-btn, .fs-tv-badge');
     if (watchBtn) {
       e.stopPropagation();
       selectChannel(watchBtn.dataset.watchCh);
@@ -1487,6 +1687,28 @@
       openMatchModal(row.dataset.path, row.dataset.eventId);
     }
   });
+
+  if (scoresAlertsBtn) {
+    const syncAlertsBtn = () => {
+      scoresAlertsBtn.classList.toggle('active', state.alertsEnabled);
+      scoresAlertsBtn.textContent = state.alertsEnabled ? '🔔 Alertas ON' : '🔔 Alertas';
+    };
+    syncAlertsBtn();
+    scoresAlertsBtn.addEventListener('click', async () => {
+      state.alertsEnabled = !state.alertsEnabled;
+      localStorage.setItem('guitv_score_alerts', JSON.stringify(state.alertsEnabled));
+      syncAlertsBtn();
+      if (state.alertsEnabled) {
+        playGoalSound();
+        if ('Notification' in window && Notification.permission === 'default') {
+          try { await Notification.requestPermission(); } catch {}
+        }
+        showToast('🔔 Alertas de golo e início ativados para os jogos ★ favoritos.');
+      } else {
+        showToast('Alertas de jogos desativados.');
+      }
+    });
+  }
 
   if (scoresStatusTabs) {
     scoresStatusTabs.addEventListener('click', (e) => {

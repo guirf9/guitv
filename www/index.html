@@ -210,6 +210,9 @@
         </div>
       </div>
 
+      <!-- Zapping Rápido (O que está a dar agora noutros canais) -->
+      <div class="zapping-bar hidden" id="zappingBar"></div>
+
       <!-- Real League Standings Drawer -->
       <div class="standings-drawer hidden" id="standingsDrawer">
         <div class="standings-drawer-head">
@@ -293,6 +296,7 @@
           <option value="hockey/nhl">NHL</option>
           <option value="racing/f1">Fórmula 1</option>
         </select>
+        <button class="btn-ghost btn-sm" id="scoresAlertsBtn" title="Ativar alertas sonoros e notificações para jogos favoritos">🔔 Alertas</button>
         <button class="btn-ghost btn-sm" id="refreshScoresBtn" title="Atualizar resultados">↻ Atualizar</button>
       </div>
     </div>
@@ -333,6 +337,7 @@
         <button class="filter-pill active" data-tab="summary">Resumo</button>
         <button class="filter-pill" data-tab="stats">Estatísticas</button>
         <button class="filter-pill" data-tab="lineups">Equipas</button>
+        <button class="filter-pill" data-tab="h2h">H2H</button>
         <button class="filter-pill" data-tab="standings">Classificação</button>
       </div>
       <div class="fs-modal-body" id="matchModalBody"></div>
