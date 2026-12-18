@@ -1383,11 +1383,14 @@
     const homeBox = boxTeams.find((t) => t.team?.id === home.id) || boxTeams[0] || {};
     const awayBox = boxTeams.find((t) => t.team?.id === away.id) || boxTeams[1] || {};
     const awayStatsMap = new Map((awayBox.statistics || []).map((s) => [s.name || s.label, s.displayValue ?? '-']));
-    const stats = (homeBox.statistics || []).map((s) => ({
-      name: s.label || s.name,
-      home: s.displayValue ?? '-',
-      away: awayStatsMap.get(s.name || s.label) ?? '-'
-    }));
+    const stats =
+      st.state === 'pre'
+        ? []
+        : (homeBox.statistics || []).map((s) => ({
+            name: s.label || s.name,
+            home: s.displayValue ?? '-',
+            away: awayStatsMap.get(s.name || s.label) ?? '-'
+          }));
 
     const rosters = (json.rosters || []).map((r) => ({
       teamName: r.team?.displayName || '',
@@ -1507,8 +1510,11 @@
 
       matchModalBody.innerHTML = infoHtml + eventsHtml + formHtml;
     } else if (tab === 'stats') {
-      if (!m.stats?.length) {
-        matchModalBody.innerHTML = '<div class="empty-state">Estatísticas ainda não disponíveis para este jogo.</div>';
+      if (m.state === 'pre' || !m.stats?.length) {
+        matchModalBody.innerHTML =
+          m.state === 'pre'
+            ? '<div class="empty-state">O jogo ainda não começou. As estatísticas ficam disponíveis durante a partida.</div>'
+            : '<div class="empty-state">Estatísticas ainda não disponíveis para este jogo.</div>';
         return;
       }
       matchModalBody.innerHTML = `<div class="fs-stats-list">${m.stats
