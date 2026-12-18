@@ -915,7 +915,7 @@
   player2ChannelSelect.innerHTML = CHANNELS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
   player2ChannelSelect.value = state.player2ChannelId;
 
-  let antiPopupEnabled = true;
+  let antiPopupEnabled = false;
   if (antiPopupBtn) {
     antiPopupBtn.addEventListener('click', () => {
       antiPopupEnabled = !antiPopupEnabled;
