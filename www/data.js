@@ -146,7 +146,8 @@ const CHANNELS = [
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/Canal11' },
       { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/canal11' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=canal11&height=400&width=600' }
+      { label: 'Opção 3', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=canal11&height=400&width=600' },
+      { label: 'Opção 4 (Direto)', type: 'hls', url: 'https://dy4isoelz3s0x.cloudfront.net/0_hd.m3u8' }
     ]
   },
   {
@@ -169,7 +170,8 @@ const CHANNELS = [
     category: 'general',
     color: '#7c3aed',
     options: [
-      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://raw.githubusercontent.com/thomraider12/canaistvpt/main/m3u8s/tvi.m3u8' }
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://raw.githubusercontent.com/thomraider12/canaistvpt/main/m3u8s/tvi.m3u8' },
+      { label: 'Opção 2 (M3UPT)', type: 'hls', url: 'https://raw.githubusercontent.com/LITUATUI/M3UPT/main/M3U/TVI.m3u8' }
     ]
   },
   {
@@ -180,7 +182,8 @@ const CHANNELS = [
     category: 'general',
     color: '#6d28d9',
     options: [
-      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://raw.githubusercontent.com/thomraider12/canaistvpt/main/m3u8s/tvireality.m3u8' }
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://raw.githubusercontent.com/thomraider12/canaistvpt/main/m3u8s/tvireality.m3u8' },
+      { label: 'Opção 2 (M3UPT)', type: 'hls', url: 'https://raw.githubusercontent.com/LITUATUI/M3UPT/main/M3U/TVI_Reality.m3u8' }
     ]
   },
   {
@@ -191,7 +194,8 @@ const CHANNELS = [
     category: 'general',
     color: '#9333ea',
     options: [
-      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://raw.githubusercontent.com/thomraider12/canaistvpt/main/m3u8s/vmaistvi.m3u8' }
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://raw.githubusercontent.com/thomraider12/canaistvpt/main/m3u8s/vmaistvi.m3u8' },
+      { label: 'Opção 2 (M3UPT)', type: 'hls', url: 'https://raw.githubusercontent.com/LITUATUI/M3UPT/main/M3U/Vmais_TVI.m3u8' }
     ]
   }
 ];
