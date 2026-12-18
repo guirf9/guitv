@@ -219,14 +219,19 @@
           </div>
           <div class="standings-actions">
             <select id="leagueSelect" class="league-select" aria-label="Selecionar liga">
-              <option value="por.1">Liga Portugal Betclic</option>
-              <option value="eng.1">Premier League</option>
-              <option value="esp.1">La Liga</option>
-              <option value="ita.1">Serie A</option>
-              <option value="ger.1">Bundesliga</option>
-              <option value="fra.1">Ligue 1</option>
-              <option value="uefa.champions">Champions League</option>
-              <option value="uefa.europa">Liga Europa</option>
+              <option value="soccer/por.1">Liga Portugal Betclic</option>
+              <option value="soccer/eng.1">Premier League</option>
+              <option value="soccer/esp.1">La Liga</option>
+              <option value="soccer/ita.1">Serie A</option>
+              <option value="soccer/ger.1">Bundesliga</option>
+              <option value="soccer/fra.1">Ligue 1</option>
+              <option value="soccer/ned.1">Eredivisie</option>
+              <option value="soccer/bra.1">Brasileirão</option>
+              <option value="soccer/uefa.champions">Champions League</option>
+              <option value="soccer/uefa.europa">Liga Europa</option>
+              <option value="basketball/nba">NBA</option>
+              <option value="football/nfl">NFL</option>
+              <option value="racing/f1">Fórmula 1</option>
             </select>
             <button type="button" class="btn-ghost btn-sm" id="closeStandingsBtn">Fechar</button>
           </div>
@@ -263,30 +268,76 @@
     <div class="guide-grid" id="guideGrid"></div>
   </section>
 
-  <!-- Resultados (Live Scores) View -->
+  <!-- Resultados (Live Scores - Flashscore Style) View -->
   <section class="container scores-view hidden" id="scores-view">
     <div class="guide-header">
       <div>
-        <h1 class="guide-title">Resultados em Direto</h1>
-        <p class="guide-subtitle">Jogos de hoje e placares reais atualizados automaticamente</p>
+        <h1 class="guide-title">Resultados &amp; Jogos ao Vivo</h1>
+        <p class="guide-subtitle">Placar em direto, estatísticas, eventos, onzes e classificações</p>
       </div>
       <div class="scores-controls">
         <select id="scoresLeagueSelect" class="league-select" aria-label="Competição dos resultados">
+          <option value="all">Todas as Ligas Principais</option>
           <option value="soccer/por.1">Liga Portugal Betclic</option>
           <option value="soccer/eng.1">Premier League</option>
           <option value="soccer/esp.1">La Liga</option>
           <option value="soccer/ita.1">Serie A</option>
           <option value="soccer/ger.1">Bundesliga</option>
           <option value="soccer/fra.1">Ligue 1</option>
+          <option value="soccer/ned.1">Eredivisie</option>
+          <option value="soccer/bra.1">Brasileirão</option>
           <option value="soccer/uefa.champions">Champions League</option>
+          <option value="soccer/uefa.europa">Liga Europa</option>
           <option value="basketball/nba">NBA</option>
           <option value="football/nfl">NFL</option>
+          <option value="hockey/nhl">NHL</option>
+          <option value="racing/f1">Fórmula 1</option>
         </select>
-        <button class="btn-ghost btn-sm" id="refreshScoresBtn">↻ Atualizar</button>
+        <button class="btn-ghost btn-sm" id="refreshScoresBtn" title="Atualizar resultados">↻ Atualizar</button>
       </div>
     </div>
-    <div class="scores-grid" id="scoresGrid"></div>
+
+    <!-- Flashscore-style toolbar: Status Filters + Date Nav + Search -->
+    <div class="fs-toolbar">
+      <div class="fs-status-tabs" id="scoresStatusTabs">
+        <button class="filter-pill active" data-status="all">Todos</button>
+        <button class="filter-pill" data-status="in">🔴 Ao Vivo <span id="liveCountBadge" class="fs-live-count">0</span></button>
+        <button class="filter-pill" data-status="post">Terminados</button>
+        <button class="filter-pill" data-status="pre">Agendados</button>
+        <button class="filter-pill" data-status="fav">★ Favoritos</button>
+      </div>
+      <div class="fs-right-controls">
+        <div class="fs-date-nav">
+          <button type="button" class="btn-ghost btn-sm" id="scoresPrevDayBtn" title="Dia anterior">‹</button>
+          <input type="date" id="scoresDateInput" class="fs-date-input" aria-label="Data dos jogos" />
+          <button type="button" class="btn-ghost btn-sm" id="scoresTodayBtn">Hoje</button>
+          <button type="button" class="btn-ghost btn-sm" id="scoresNextDayBtn" title="Próximo dia">›</button>
+        </div>
+        <input type="search" id="scoresSearchInput" class="fs-search-input" placeholder="Pesquisar equipa..." aria-label="Pesquisar equipa" />
+      </div>
+    </div>
+
+    <div class="scores-meta-bar" id="scoresMetaBar"></div>
+    <div class="scores-list-container" id="scoresGrid"></div>
   </section>
+
+  <!-- Match Detail Modal (Flashscore Style) -->
+  <div class="fs-modal-backdrop hidden" id="matchModal" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle">
+    <div class="fs-modal-card">
+      <div class="fs-modal-top">
+        <span class="fs-modal-league" id="matchModalLeague">Competição</span>
+        <button type="button" class="btn-ghost btn-sm" id="closeMatchModalBtn" aria-label="Fechar detalhes">✕ Fechar</button>
+      </div>
+      <div class="fs-modal-scoreboard" id="matchModalScoreboard"></div>
+      <div class="fs-modal-tabs" id="matchModalTabs">
+        <button class="filter-pill active" data-tab="summary">Resumo</button>
+        <button class="filter-pill" data-tab="stats">Estatísticas</button>
+        <button class="filter-pill" data-tab="lineups">Equipas</button>
+        <button class="filter-pill" data-tab="standings">Classificação</button>
+      </div>
+      <div class="fs-modal-body" id="matchModalBody"></div>
+    </div>
+  </div>
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 </body>
