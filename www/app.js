@@ -1043,16 +1043,30 @@
   function findLiveChannelForMatch(homeName, awayName) {
     if (!state.epg) return null;
     const now = Date.now();
-    const h = (homeName || '').toLowerCase();
-    const a = (awayName || '').toLowerCase();
+    const cleanWords = (name) =>
+      (name || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length >= 4 && !['club', 'clube', 'sport', 'real', 'city', 'united', 'athletic', 'atletico', 'deportivo'].includes(w));
+
+    const homeWords = cleanWords(homeName);
+    const awayWords = cleanWords(awayName);
+    if (!homeWords.length && !awayWords.length) return null;
+
     for (const ch of CHANNELS) {
-      if (ch.category !== 'sports') continue;
       const g = getChannelGuide(ch);
       const cur = (g.programs || []).find((p) => now >= p.start && now < p.stop);
-      if (!cur) continue;
-      const t = cur.title.toLowerCase();
-      if ((h.length > 3 && t.includes(h)) || (a.length > 3 && t.includes(a))) {
-        return ch;
+      if (!cur || !cur.title) continue;
+      const titleNorm = cur.title
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      const hitHome = homeWords.some((w) => titleNorm.includes(w));
+      const hitAway = awayWords.some((w) => titleNorm.includes(w));
+      if (hitHome || hitAway) {
+        return { channel: ch, program: cur.title };
       }
     }
     return null;
@@ -1166,7 +1180,8 @@
                 : isPre
                   ? `<span class="fs-time">${ev.date ? formatTime(new Date(ev.date).getTime()) : ev.detail}</span>`
                   : `<span class="fs-time post">${ev.detail || 'FIM'}</span>`;
-              const liveCh = isLive ? findLiveChannelForMatch(ev.home.name, ev.away.name) : null;
+              const liveMatch = isLive ? findLiveChannelForMatch(ev.home.name, ev.away.name) : null;
+              const liveCh = liveMatch?.channel || null;
               return `
             <div class="fs-match-row ${isLive ? 'is-live' : ''}" data-event-id="${ev.id}" data-path="${ev.path}">
               <button type="button" class="fs-fav-btn ${isFav ? 'active' : ''}" data-fav-id="${ev.id}" title="Favorito">${isFav ? '★' : '☆'}</button>
@@ -1415,6 +1430,8 @@
       state.activeMatch = m;
       const isLive = m.state === 'in';
       const isPre = m.state === 'pre';
+      const liveMatch = m.state !== 'post' ? findLiveChannelForMatch(m.home.name, m.away.name) : null;
+      const liveCh = liveMatch?.channel || null;
       matchModalLeague.textContent = `${m.leagueName} • ${m.date ? new Date(m.date).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}`;
       matchModalScoreboard.innerHTML = `
         <div class="fs-modal-team">
@@ -1424,11 +1441,19 @@
         <div class="fs-modal-score-box">
           <div class="fs-modal-score">${isPre ? 'vs' : `${m.home.score} - ${m.away.score}`}</div>
           <div class="fs-modal-status ${isLive ? 'live' : ''}">${isLive ? `🔴 ${m.detail || 'AO VIVO'}` : m.detail}</div>
+          ${liveCh ? `<button type="button" class="fs-modal-watch-btn" id="modalWatchChannelBtn" data-ch-id="${liveCh.id}">▶ Ver em Direto na ${liveCh.name}</button>` : ''}
         </div>
         <div class="fs-modal-team">
           ${m.away.logo ? `<img src="${m.away.logo}" alt="" />` : ''}
           <span>${m.away.name}</span>
         </div>`;
+      const modalWatchBtn = document.getElementById('modalWatchChannelBtn');
+      if (modalWatchBtn) {
+        modalWatchBtn.addEventListener('click', () => {
+          matchModal.classList.add('hidden');
+          selectChannel(modalWatchBtn.dataset.chId);
+        });
+      }
       await renderMatchModalTab('summary');
     } catch (err) {
       matchModalBody.innerHTML = `<div class="empty-state">Erro ao carregar detalhes: ${err.message}</div>`;
