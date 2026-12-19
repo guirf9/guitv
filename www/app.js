@@ -38,7 +38,7 @@
   };
 
   const video = document.getElementById('videoPlayer');
-  const iframePlayer = document.getElementById('iframePlayer');
+  let iframePlayer = document.getElementById('iframePlayer');
   const playerOverlay = document.getElementById('playerOverlay');
   const overlayMessage = document.getElementById('overlayMessage');
   const playerTitle = document.getElementById('playerTitle');
@@ -273,8 +273,15 @@
     playerOverlay.classList.toggle('hidden', !visible);
   }
 
+  let iframeLoadTimer = null;
+
   function loadOption(option) {
     if (!option) return;
+
+    if (iframeLoadTimer) {
+      clearTimeout(iframeLoadTimer);
+      iframeLoadTimer = null;
+    }
 
     if (state.hls) {
       state.hls.destroy();
@@ -289,9 +296,20 @@
       video.load();
       video.classList.add('hidden');
 
-      setOverlay(false);
-      iframePlayer.src = option.url;
-      iframePlayer.classList.remove('hidden');
+      const freshIframe = iframePlayer.cloneNode(false);
+      freshIframe.classList.remove('hidden');
+      freshIframe.setAttribute('playsinline', '');
+      freshIframe.setAttribute('webkit-playsinline', '');
+      freshIframe.src = option.url;
+      iframePlayer.replaceWith(freshIframe);
+      iframePlayer = freshIframe;
+
+      setOverlay(true, `A abrir ${option.label}...`);
+      freshIframe.addEventListener('load', () => {
+        if (iframeLoadTimer) clearTimeout(iframeLoadTimer);
+        setOverlay(false);
+      }, { once: true });
+      iframeLoadTimer = setTimeout(() => setOverlay(false), 1800);
       return;
     }
 
@@ -316,10 +334,14 @@
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = option.url;
-      video.onloadedmetadata = () => {
+      video.load();
+      const hideOnReady = () => {
         setOverlay(false);
         video.play().catch(() => { });
       };
+      video.onloadedmetadata = hideOnReady;
+      video.oncanplay = hideOnReady;
+      iframeLoadTimer = setTimeout(() => setOverlay(false), 2200);
     } else {
       setOverlay(true, 'Navegador sem suporte HLS.');
     }
@@ -1053,14 +1075,12 @@
       zappingBar.classList.add('hidden');
       return;
     }
-    const now = Date.now();
     const items = [];
     for (const ch of CHANNELS) {
       if (ch.id === state.channelId || ch.category !== 'sports') continue;
-      const g = getChannelGuide(ch);
-      const cur = (g.programs || []).find((p) => now >= p.start && now < p.stop);
-      if (cur?.title) {
-        items.push({ ch, title: cur.title });
+      const { current } = getChannelGuide(ch);
+      if (current?.title) {
+        items.push({ ch, title: current.title });
       }
     }
     if (!items.length) {
@@ -1140,37 +1160,47 @@
     if (!state.epg) return null;
     const now = Date.now();
     const matchMs = matchDateIso ? new Date(matchDateIso).getTime() : 0;
-    const cleanWords = (name) =>
-      (name || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .split(/[^a-z0-9]+/)
-        .filter((w) => w.length >= 4 && !['club', 'clube', 'sport', 'real', 'city', 'united', 'athletic', 'atletico', 'deportivo'].includes(w));
-
-    const homeWords = cleanWords(homeName);
-    const awayWords = cleanWords(awayName);
-    if (!homeWords.length && !awayWords.length) return null;
-
-    const matchesWords = (title) => {
-      const titleNorm = (title || '')
+    const stopWords = new Set(['club', 'clube', 'sport', 'real', 'city', 'united', 'athletic', 'atletico', 'deportivo', 'saint', 'santa', 'sao', 'calcio', 'foot', 'football']);
+    const normalizeText = (txt) =>
+      (txt || '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase();
-      return homeWords.some((w) => titleNorm.includes(w)) || awayWords.some((w) => titleNorm.includes(w));
+
+    const extractTokens = (name) => {
+      const norm = normalizeText(name);
+      const tokens = norm.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !stopWords.has(w));
+      // Aliases comuns entre ESPN (EN) e EPG portuguesa (PT)
+      if (norm.includes('internazionale')) tokens.push('inter');
+      if (norm.includes('paris saint-germain') || norm.includes('paris sg')) tokens.push('psg', 'paris');
+      if (norm.includes('wolverhampton')) tokens.push('wolves');
+      if (norm.includes('tottenham')) tokens.push('spurs');
+      if (norm.includes('bayern')) tokens.push('bayern');
+      if (norm.includes('manchester city')) tokens.push('man. city', 'man city');
+      if (norm.includes('manchester united')) tokens.push('man. united', 'man united', 'man. utd');
+      return tokens;
+    };
+
+    const homeTokens = extractTokens(homeName);
+    const awayTokens = extractTokens(awayName);
+    if (!homeTokens.length && !awayTokens.length) return null;
+
+    const matchesTokens = (title) => {
+      const titleNorm = normalizeText(title);
+      return homeTokens.some((w) => titleNorm.includes(w)) || awayTokens.some((w) => titleNorm.includes(w));
     };
 
     for (const ch of CHANNELS) {
-      const g = getChannelGuide(ch);
-      const programs = g.programs || [];
+      const programs = (ch.epgId && state.epg[ch.epgId]) || [];
+      if (!programs.length) continue;
       if (matchState === 'in') {
-        const cur = programs.find((p) => now >= p.start && now < p.stop && p.title && matchesWords(p.title));
-        if (cur) return { channel: ch, program: cur.title, startMs: cur.start, isFuture: false };
+        const cur = programs.find((p) => now >= p.startMs && now < p.stopMs && p.title && matchesTokens(p.title));
+        if (cur) return { channel: ch, program: cur.title, startMs: cur.startMs, isFuture: false };
       } else if (matchState === 'pre' && matchMs) {
         const upcoming = programs.find(
-          (p) => p.stop > now && Math.abs(p.start - matchMs) <= 2 * 3600 * 1000 && p.title && matchesWords(p.title)
+          (p) => p.stopMs > now && Math.abs(p.startMs - matchMs) <= 2 * 3600 * 1000 && p.title && matchesTokens(p.title)
         );
-        if (upcoming) return { channel: ch, program: upcoming.title, startMs: upcoming.start, isFuture: true };
+        if (upcoming) return { channel: ch, program: upcoming.title, startMs: upcoming.startMs, isFuture: true };
       }
     }
     return null;
