@@ -12,10 +12,12 @@ const CHANNELS = [
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-49.php' },
       { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-49.php' },
       { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-49.php' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv1.php' },
-      { label: 'Opção 6', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv1.php' },
-      { label: 'Opção 7', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv' },
-      { label: 'Opção 8', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv&height=400&width=600' }
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/player/stream-49.php' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-49.php' },
+      { label: 'Opção 7', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv1.php' },
+      { label: 'Opção 8', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv1.php' },
+      { label: 'Opção 9', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv' },
+      { label: 'Opção 10', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv&height=400&width=600' }
     ]
   },
   {
@@ -30,10 +32,12 @@ const CHANNELS = [
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-74.php' },
       { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-74.php' },
       { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-74.php' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv2.php' },
-      { label: 'Opção 6', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv2.php' },
-      { label: 'Opção 7', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv2' },
-      { label: 'Opção 8', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv2&height=400&width=600' }
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/player/stream-74.php' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-74.php' },
+      { label: 'Opção 7', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv2.php' },
+      { label: 'Opção 8', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv2.php' },
+      { label: 'Opção 9', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv2' },
+      { label: 'Opção 10', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv2&height=400&width=600' }
     ]
   },
   {
@@ -48,10 +52,12 @@ const CHANNELS = [
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-454.php' },
       { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-454.php' },
       { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-454.php' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv3.php' },
-      { label: 'Opção 6', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv3.php' },
-      { label: 'Opção 7', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv3' },
-      { label: 'Opção 8', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv3&height=400&width=600' }
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/player/stream-454.php' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-454.php' },
+      { label: 'Opção 7', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv3.php' },
+      { label: 'Opção 8', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv3.php' },
+      { label: 'Opção 9', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv3' },
+      { label: 'Opção 10', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv3&height=400&width=600' }
     ]
   },
   {
@@ -66,10 +72,12 @@ const CHANNELS = [
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-289.php' },
       { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-289.php' },
       { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-289.php' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv4.php' },
-      { label: 'Opção 6', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv4.php' },
-      { label: 'Opção 7', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv4' },
-      { label: 'Opção 8', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv4&height=400&width=600' }
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/player/stream-289.php' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-289.php' },
+      { label: 'Opção 7', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv4.php' },
+      { label: 'Opção 8', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv4.php' },
+      { label: 'Opção 9', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv4' },
+      { label: 'Opção 10', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv4&height=400&width=600' }
     ]
   },
   {
@@ -84,10 +92,12 @@ const CHANNELS = [
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-290.php' },
       { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-290.php' },
       { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-290.php' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv5.php' },
-      { label: 'Opção 6', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv5.php' },
-      { label: 'Opção 7', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv5' },
-      { label: 'Opção 8', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv5&height=400&width=600' }
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/player/stream-290.php' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-290.php' },
+      { label: 'Opção 7', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv5.php' },
+      { label: 'Opção 8', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv5.php' },
+      { label: 'Opção 9', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv5' },
+      { label: 'Opção 10', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv5&height=400&width=600' }
     ]
   },
   {
@@ -102,7 +112,9 @@ const CHANNELS = [
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-291.php' },
       { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-291.php' },
       { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-291.php' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv6' }
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/player/stream-291.php' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-291.php' },
+      { label: 'Opção 7', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv6' }
     ]
   },
   {
@@ -141,10 +153,12 @@ const CHANNELS = [
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-455.php' },
       { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-455.php' },
       { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-455.php' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven1.php' },
-      { label: 'Opção 6', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven1.php' },
-      { label: 'Opção 7', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn' },
-      { label: 'Opção 8', type: 'iframe', url: 'https://meteflix.pro/channel/dazn-854' }
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/player/stream-455.php' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-455.php' },
+      { label: 'Opção 7', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven1.php' },
+      { label: 'Opção 8', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven1.php' },
+      { label: 'Opção 9', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn' },
+      { label: 'Opção 10', type: 'iframe', url: 'https://meteflix.pro/channel/dazn-854' }
     ]
   },
   {
@@ -159,9 +173,11 @@ const CHANNELS = [
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-456.php' },
       { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-456.php' },
       { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-456.php' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven2.php' },
-      { label: 'Opção 6', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven2.php' },
-      { label: 'Opção 7', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn2' }
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/player/stream-456.php' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-456.php' },
+      { label: 'Opção 7', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven2.php' },
+      { label: 'Opção 8', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven2.php' },
+      { label: 'Opção 9', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn2' }
     ]
   },
   {
@@ -176,9 +192,11 @@ const CHANNELS = [
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-457.php' },
       { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-457.php' },
       { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-457.php' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven3.php' },
-      { label: 'Opção 6', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven3.php' },
-      { label: 'Opção 7', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn3' }
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/player/stream-457.php' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-457.php' },
+      { label: 'Opção 7', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven3.php' },
+      { label: 'Opção 8', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven3.php' },
+      { label: 'Opção 9', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn3' }
     ]
   },
   {
@@ -191,7 +209,9 @@ const CHANNELS = [
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-458.php' },
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-458.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-458.php' }
+      { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-458.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/player/stream-458.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-458.php' }
     ]
   },
   {
@@ -204,7 +224,9 @@ const CHANNELS = [
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-459.php' },
       { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/watch/stream-459.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-459.php' }
+      { label: 'Opção 3', type: 'iframe', url: 'https://dlstreams.pk/plus/stream-459.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://dlstreams.pk/player/stream-459.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://dlstreams.pk/hub/stream-459.php' }
     ]
   },
   {
