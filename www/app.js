@@ -300,16 +300,13 @@
       freshIframe.classList.remove('hidden');
       freshIframe.setAttribute('playsinline', '');
       freshIframe.setAttribute('webkit-playsinline', '');
+      freshIframe.setAttribute('loading', 'eager');
+      freshIframe.setAttribute('fetchpriority', 'high');
       freshIframe.src = option.url;
       iframePlayer.replaceWith(freshIframe);
       iframePlayer = freshIframe;
 
-      setOverlay(true, `A abrir ${option.label}...`);
-      freshIframe.addEventListener('load', () => {
-        if (iframeLoadTimer) clearTimeout(iframeLoadTimer);
-        setOverlay(false);
-      }, { once: true });
-      iframeLoadTimer = setTimeout(() => setOverlay(false), 1800);
+      setOverlay(false);
       return;
     }
 
@@ -332,9 +329,14 @@
         const hls = new window.Hls({
           enableWorker: true,
           lowLatencyMode: false,
-          startLevel: 1,
-          maxBufferLength: 16,
-          liveSyncDurationCount: 2
+          startLevel: -1,
+          abrEwmaDefaultEstimate: 1200000,
+          testBandwidth: false,
+          startFragPrefetch: true,
+          maxBufferLength: 14,
+          liveSyncDurationCount: 2,
+          manifestLoadingTimeOut: 6000,
+          fragLoadingTimeOut: 8000
         });
         state.hls = hls;
         hls.loadSource(urlToPlay);
