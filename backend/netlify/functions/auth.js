@@ -56,6 +56,36 @@ function jsonResp(statusCode, body) {
   };
 }
 
+const RESERVED_USERNAMES = new Set(['admin', 'root', 'support', 'suporte', 'guitv', 'system', 'mod', 'moderador']);
+
+function validateRegistration(username, password, displayName) {
+  if (!displayName || displayName.length < 2 || displayName.length > 28) {
+    return 'O nome deve ter entre 2 e 28 caracteres.';
+  }
+  if (username.length < 3 || username.length > 20) {
+    return 'O utilizador deve ter entre 3 e 20 caracteres.';
+  }
+  if (!/^[a-z0-9][a-z0-9._-]{1,18}[a-z0-9]$/.test(username)) {
+    return 'O utilizador só pode conter letras, números, ".", "_" ou "-" (sem espaços nem símbolos no início/fim).';
+  }
+  if (RESERVED_USERNAMES.has(username)) {
+    return 'Este nome de utilizador está reservado.';
+  }
+  if (password.length < 6 || password.length > 64) {
+    return 'A palavra-passe deve ter entre 6 e 64 caracteres.';
+  }
+  if (/\s/.test(password)) {
+    return 'A palavra-passe não pode conter espaços.';
+  }
+  if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+    return 'A palavra-passe deve incluir pelo menos 1 letra e 1 número.';
+  }
+  if (password.toLowerCase() === username) {
+    return 'A palavra-passe não pode ser igual ao nome de utilizador.';
+  }
+  return null;
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return jsonResp(204, {});
 
@@ -73,9 +103,10 @@ exports.handler = async (event) => {
     if (route === '/register' && event.httpMethod === 'POST') {
       const username = String(body.username || '').trim().toLowerCase();
       const password = String(body.password || '');
-      const displayName = String(body.name || username).trim().slice(0, 28) || username;
-      if (username.length < 3 || password.length < 4) {
-        return jsonResp(400, { error: 'Utilizador (mín. 3 chars) e palavra-passe (mín. 4 chars) obrigatórios.' });
+      const displayName = String(body.name || '').trim();
+      const validationError = validateRegistration(username, password, displayName);
+      if (validationError) {
+        return jsonResp(400, { error: validationError });
       }
 
       const existing = await sbFetch(`guitv_accounts?username=eq.${encodeURIComponent(username)}&select=username`);

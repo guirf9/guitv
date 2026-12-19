@@ -2630,10 +2630,10 @@
           <button type="button" class="filter-pill ${state.authMode === 'register' ? 'active' : ''}" data-auth-mode="register">Criar Conta</button>
         </div>
         <form class="profile-auth-form" id="profileAuthForm">
-          ${state.authMode === 'register' ? '<input type="text" id="authNameInput" placeholder="O teu nome (2–28 chars)" minlength="2" maxlength="28" required />' : ''}
-          <input type="text" id="authUserInput" placeholder="Utilizador (3–20 chars, ex.: gui.pt)" minlength="3" maxlength="20" required />
-          <input type="password" id="authPassInput" placeholder="${state.authMode === 'register' ? 'Palavra-passe (mín. 6, letra + número)' : 'Palavra-passe'}" minlength="${state.authMode === 'register' ? '6' : '4'}" maxlength="64" required />
-          ${state.authMode === 'register' ? '<input type="password" id="authPassConfirmInput" placeholder="Confirmar palavra-passe" minlength="6" maxlength="64" required />' : ''}
+          ${state.authMode === 'register' ? '<input type="text" id="authNameInput" placeholder="O teu nome (2–28 chars)" minlength="2" maxlength="28" autocomplete="name" required />' : ''}
+          <input type="text" id="authUserInput" placeholder="Utilizador (3–20 chars, ex.: gui.pt)" minlength="3" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required />
+          <input type="password" id="authPassInput" placeholder="${state.authMode === 'register' ? 'Palavra-passe (mín. 6, letra + número)' : 'Palavra-passe'}" minlength="${state.authMode === 'register' ? '6' : '4'}" maxlength="64" autocomplete="${state.authMode === 'register' ? 'new-password' : 'current-password'}" required />
+          ${state.authMode === 'register' ? '<input type="password" id="authPassConfirmInput" placeholder="Confirmar palavra-passe" minlength="6" maxlength="64" autocomplete="new-password" required />' : ''}
           <button type="submit" class="btn-primary-sm">${state.authMode === 'register' ? 'Registar Conta' : 'Entrar'}</button>
         </form>
         ${state.authMode === 'register' ? `
