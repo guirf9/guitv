@@ -622,9 +622,28 @@ const server = http.createServer(async (req, res) => {
         const body = await readJsonBody(req);
         const username = String(body.username || '').trim().toLowerCase();
         const password = String(body.password || '');
-        const displayName = String(body.name || username).trim().slice(0, 28) || username;
-        if (username.length < 3 || password.length < 4) {
-          return sendJson(400, { error: 'Utilizador (mín. 3 chars) e palavra-passe (mín. 4 chars) obrigatórios.' });
+        const displayName = String(body.name || '').trim();
+        const reserved = new Set(['admin', 'root', 'support', 'suporte', 'guitv', 'system', 'mod', 'moderador']);
+        let regError = null;
+        if (!displayName || displayName.length < 2 || displayName.length > 28) {
+          regError = 'O nome deve ter entre 2 e 28 caracteres.';
+        } else if (username.length < 3 || username.length > 20) {
+          regError = 'O utilizador deve ter entre 3 e 20 caracteres.';
+        } else if (!/^[a-z0-9][a-z0-9._-]{1,18}[a-z0-9]$/.test(username)) {
+          regError = 'O utilizador só pode conter letras, números, ".", "_" ou "-" (sem espaços nem símbolos no início/fim).';
+        } else if (reserved.has(username)) {
+          regError = 'Este nome de utilizador está reservado.';
+        } else if (password.length < 6 || password.length > 64) {
+          regError = 'A palavra-passe deve ter entre 6 e 64 caracteres.';
+        } else if (/\s/.test(password)) {
+          regError = 'A palavra-passe não pode conter espaços.';
+        } else if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+          regError = 'A palavra-passe deve incluir pelo menos 1 letra e 1 número.';
+        } else if (password.toLowerCase() === username) {
+          regError = 'A palavra-passe não pode ser igual ao nome de utilizador.';
+        }
+        if (regError) {
+          return sendJson(400, { error: regError });
         }
         const store = loadUsersStore();
         if (store[username]) {

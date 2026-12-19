@@ -2485,11 +2485,40 @@
     }
   }
 
-  async function handleAuthSubmit(mode, usernameRaw, password, displayNameRaw) {
+  const RESERVED_USERNAMES = new Set(['admin', 'root', 'support', 'suporte', 'guitv', 'system', 'mod', 'moderador']);
+
+  function validateRegistrationRules(username, password, confirmPassword, displayName) {
+    const rules = {
+      nameLen: displayName.length >= 2 && displayName.length <= 28,
+      userChars: /^[a-z0-9][a-z0-9._-]{1,18}[a-z0-9]$/.test(username) && !RESERVED_USERNAMES.has(username),
+      passLen: password.length >= 6 && password.length <= 64 && !/\s/.test(password),
+      passMix: /[a-zA-Z]/.test(password) && /[0-9]/.test(password) && password.toLowerCase() !== username,
+      passMatch: password.length > 0 && password === confirmPassword
+    };
+    let error = null;
+    if (!rules.nameLen) error = 'O nome deve ter entre 2 e 28 caracteres.';
+    else if (username.length < 3 || username.length > 20) error = 'O utilizador deve ter entre 3 e 20 caracteres.';
+    else if (RESERVED_USERNAMES.has(username)) error = 'Este nome de utilizador está reservado.';
+    else if (!/^[a-z0-9][a-z0-9._-]{1,18}[a-z0-9]$/.test(username)) error = 'Utilizador: apenas letras, números, ".", "_" ou "-" (sem espaços).';
+    else if (password.length < 6 || password.length > 64) error = 'A palavra-passe deve ter entre 6 e 64 caracteres.';
+    else if (/\s/.test(password)) error = 'A palavra-passe não pode conter espaços.';
+    else if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) error = 'A palavra-passe deve incluir pelo menos 1 letra e 1 número.';
+    else if (password.toLowerCase() === username) error = 'A palavra-passe não pode ser igual ao utilizador.';
+    else if (!rules.passMatch) error = 'As palavras-passe não coincidem.';
+    return { rules, error };
+  }
+
+  async function handleAuthSubmit(mode, usernameRaw, password, displayNameRaw, confirmPassword = '') {
     const username = usernameRaw.trim().toLowerCase();
-    const displayName = (displayNameRaw || username).trim();
-    if (username.length < 3 || password.length < 4) {
-      showToast('Utilizador (mín. 3 letras) e palavra-passe (mín. 4 caracteres).');
+    const displayName = (displayNameRaw || '').trim();
+    if (mode === 'register') {
+      const { error } = validateRegistrationRules(username, password, confirmPassword, displayName);
+      if (error) {
+        showToast(error);
+        return;
+      }
+    } else if (username.length < 3 || password.length < 4) {
+      showToast('Utilizador e palavra-passe inválidos.');
       return;
     }
 
@@ -2601,11 +2630,20 @@
           <button type="button" class="filter-pill ${state.authMode === 'register' ? 'active' : ''}" data-auth-mode="register">Criar Conta</button>
         </div>
         <form class="profile-auth-form" id="profileAuthForm">
-          ${state.authMode === 'register' ? '<input type="text" id="authNameInput" placeholder="O teu nome (ex.: Gui)" maxlength="28" required />' : ''}
-          <input type="text" id="authUserInput" placeholder="Utilizador (mín. 3 letras)" minlength="3" maxlength="32" required />
-          <input type="password" id="authPassInput" placeholder="Palavra-passe (mín. 4 caracteres)" minlength="4" required />
+          ${state.authMode === 'register' ? '<input type="text" id="authNameInput" placeholder="O teu nome (2–28 chars)" minlength="2" maxlength="28" required />' : ''}
+          <input type="text" id="authUserInput" placeholder="Utilizador (3–20 chars, ex.: gui.pt)" minlength="3" maxlength="20" required />
+          <input type="password" id="authPassInput" placeholder="${state.authMode === 'register' ? 'Palavra-passe (mín. 6, letra + número)' : 'Palavra-passe'}" minlength="${state.authMode === 'register' ? '6' : '4'}" maxlength="64" required />
+          ${state.authMode === 'register' ? '<input type="password" id="authPassConfirmInput" placeholder="Confirmar palavra-passe" minlength="6" maxlength="64" required />' : ''}
           <button type="submit" class="btn-primary-sm">${state.authMode === 'register' ? 'Registar Conta' : 'Entrar'}</button>
         </form>
+        ${state.authMode === 'register' ? `
+        <div class="auth-rules-list" id="authRulesList">
+          <span class="auth-rule-item" data-rule="nameLen">• Nome: 2–28 chars</span>
+          <span class="auth-rule-item" data-rule="userChars">• Utilizador: 3–20 (a-z, 0-9, . _ -)</span>
+          <span class="auth-rule-item" data-rule="passLen">• Passe: mín. 6 chars (sem espaços)</span>
+          <span class="auth-rule-item" data-rule="passMix">• 1 letra + 1 número (≠ utilizador)</span>
+          <span class="auth-rule-item" data-rule="passMatch">• Confirmação igual</span>
+        </div>` : ''}
       </div>`
       : '';
 
@@ -2726,12 +2764,31 @@
           renderProfile();
         });
       });
+      const updateRulesUI = () => {
+        const rulesEl = document.getElementById('authRulesList');
+        if (!rulesEl) return;
+        const u = (document.getElementById('authUserInput')?.value || '').trim().toLowerCase();
+        const pw = document.getElementById('authPassInput')?.value || '';
+        const cpw = document.getElementById('authPassConfirmInput')?.value || '';
+        const nm = (document.getElementById('authNameInput')?.value || '').trim();
+        const hasAny = u.length > 0 || pw.length > 0 || cpw.length > 0 || nm.length > 0;
+        const { rules } = validateRegistrationRules(u, pw, cpw, nm);
+        rulesEl.querySelectorAll('[data-rule]').forEach((el) => {
+          const ok = Boolean(rules[el.dataset.rule]);
+          el.classList.toggle('is-valid', ok);
+          el.classList.toggle('is-invalid', hasAny && !ok);
+        });
+      };
+      ['authNameInput', 'authUserInput', 'authPassInput', 'authPassConfirmInput'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', updateRulesUI);
+      });
       document.getElementById('profileAuthForm')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const u = document.getElementById('authUserInput')?.value || '';
         const pw = document.getElementById('authPassInput')?.value || '';
+        const cpw = document.getElementById('authPassConfirmInput')?.value || '';
         const nm = document.getElementById('authNameInput')?.value || '';
-        handleAuthSubmit(state.authMode, u, pw, nm);
+        handleAuthSubmit(state.authMode, u, pw, nm, cpw);
       });
     }
 

@@ -3313,6 +3313,30 @@ input {
   font-family: inherit;
 }
 
+.auth-rules-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.auth-rule-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 0.15s ease;
+}
+
+.auth-rule-item.is-valid {
+  color: #4ade80;
+}
+
+.auth-rule-item.is-invalid {
+  color: #f87171;
+}
+
 @media (max-width: 640px) {
   .profile-auth-form {
     flex-direction: column;
