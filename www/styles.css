@@ -1264,7 +1264,21 @@ input {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1180px) {
+  .live-pill-nav {
+    display: none;
+  }
+
+  .search-box input {
+    width: 150px;
+  }
+
+  .search-box input:focus {
+    width: 190px;
+  }
+}
+
+@media (max-width: 900px) {
   body {
     padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
@@ -3307,5 +3321,84 @@ input {
 
   .profile-auth-form input {
     font-size: 16px;
+  }
+}
+
+/* =========================================================
+   Universal Mobile & Small-Screen Polish (All Viewports)
+   ========================================================= */
+
+@media (max-width: 900px) {
+  .main-layout {
+    padding-top: 12px;
+  }
+
+  .home-view {
+    padding-top: 16px;
+    gap: 18px;
+  }
+
+  .home-hero {
+    border-radius: var(--radius-md);
+    padding: 18px 15px;
+  }
+
+  .standings-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 420px) {
+  .container {
+    padding: 0 12px;
+  }
+
+  .brand {
+    font-size: 1rem;
+    gap: 7px;
+  }
+
+  #installAppBtn {
+    padding: 5px 8px;
+    font-size: 0.7rem;
+  }
+
+  .profile-nav-btn {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    max-width: 108px;
+  }
+
+  .main-tabs {
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+
+  .main-tab {
+    font-size: 0.7rem;
+    padding: 8px 2px;
+  }
+
+  .hero-title {
+    font-size: 1.75rem;
+  }
+
+  .hero-stats {
+    gap: 6px;
+  }
+
+  .hero-stat-card {
+    padding: 8px 9px;
+  }
+
+  .channels-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .fs-match-row {
+    grid-template-columns: 24px 52px minmax(0, 1fr) auto;
+    padding: 9px 8px;
   }
 }

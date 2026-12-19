@@ -571,6 +571,24 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (safePath.startsWith('/api/auth/')) {
+    if (process.env.SUPABASE_URL && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY)) {
+      try {
+        const rawBody = ['POST', 'PATCH', 'PUT'].includes(req.method) ? JSON.stringify(await readJsonBody(req)) : '';
+        const authHandler = require('./netlify/functions/auth').handler;
+        const out = await authHandler({
+          httpMethod: req.method,
+          path: safePath,
+          headers: req.headers,
+          body: rawBody
+        });
+        res.writeHead(out.statusCode || 200, out.headers || { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(out.body);
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ error: err.message }));
+      }
+    }
+
     const sendJson = (code, obj) => {
       res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
       return res.end(JSON.stringify(obj));
