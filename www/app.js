@@ -323,33 +323,52 @@
       /streaming-live\.rtp\.pt|okast\.tv|live\.impresa\.pt/i.test(option.url);
     const streamUrl = needsProxy ? `/api/stream?url=${encodeURIComponent(option.url)}` : option.url;
 
-    if (window.Hls && window.Hls.isSupported()) {
-      const hls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
-      state.hls = hls;
-      hls.loadSource(streamUrl);
-      hls.attachMedia(video);
-      hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-        setOverlay(false);
-        video.play().catch(() => { });
-      });
-      hls.on(window.Hls.Events.ERROR, (_, data) => {
-        if (data.fatal) {
-          setOverlay(true, 'Erro ao carregar este stream. Tenta outra opção.');
-        }
-      });
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = streamUrl;
-      video.load();
-      const hideOnReady = () => {
-        setOverlay(false);
-        video.play().catch(() => { });
-      };
-      video.onloadedmetadata = hideOnReady;
-      video.oncanplay = hideOnReady;
-      iframeLoadTimer = setTimeout(() => setOverlay(false), 2200);
-    } else {
-      setOverlay(true, 'Navegador sem suporte HLS.');
-    }
+    const startHlsPlayer = (urlToPlay, allowDirectFallback) => {
+      if (state.hls) {
+        state.hls.destroy();
+        state.hls = null;
+      }
+      if (window.Hls && window.Hls.isSupported()) {
+        const hls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
+        state.hls = hls;
+        hls.loadSource(urlToPlay);
+        hls.attachMedia(video);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          setOverlay(false);
+          video.play().catch(() => { });
+        });
+        hls.on(window.Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) {
+            if (allowDirectFallback && urlToPlay !== option.url) {
+              startHlsPlayer(option.url, false);
+              return;
+            }
+            setOverlay(true, 'Erro ao carregar este stream. Tenta outra opção ou "Abrir Nova Aba".');
+          }
+        });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = urlToPlay;
+        video.load();
+        const hideOnReady = () => {
+          setOverlay(false);
+          video.play().catch(() => { });
+        };
+        video.onloadedmetadata = hideOnReady;
+        video.oncanplay = hideOnReady;
+        video.onerror = () => {
+          if (allowDirectFallback && urlToPlay !== option.url) {
+            startHlsPlayer(option.url, false);
+            return;
+          }
+          setOverlay(true, 'Erro ao carregar este stream. Tenta outra opção ou "Abrir Nova Aba".');
+        };
+        iframeLoadTimer = setTimeout(() => setOverlay(false), 2200);
+      } else {
+        setOverlay(true, 'Navegador sem suporte HLS.');
+      }
+    };
+
+    startHlsPlayer(streamUrl, needsProxy);
   }
 
   function renderOptions(channel) {
