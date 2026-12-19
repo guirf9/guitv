@@ -25,6 +25,8 @@
     reminders: loadJsonStorage('guitv_reminders', []),
     favMatches: loadJsonStorage('guitv_fav_matches', []),
     favTeams: loadJsonStorage('guitv_fav_teams', []),
+    profile: loadJsonStorage('guitv_profile', { name: 'O Meu Perfil', bio: '', avatar: '👤', avatarUrl: '', defaultLeague: 'all' }),
+    editingProfile: false,
     alertsEnabled: loadJsonStorage('guitv_score_alerts', false),
     lastFavSnapshot: new Map(),
     lastKeyEventCount: new Map(),
@@ -432,7 +434,11 @@
       btn.textContent = isOffline ? `${opt.label} (offline)` : opt.label;
       btn.addEventListener('click', () => {
         state.optionIndex = idx;
-        updatePlayer();
+        if (scoresLeagueSelect && state.profile?.defaultLeague && Array.from(scoresLeagueSelect.options).some((o) => o.value === state.profile.defaultLeague)) {
+    scoresLeagueSelect.value = state.profile.defaultLeague;
+  }
+  syncProfileNavBtn();
+  updatePlayer();
       });
       optionsList.appendChild(btn);
     });
@@ -477,7 +483,11 @@
         const nextOpt = channel.options[firstOnlineIdx];
         state.optionIndex = firstOnlineIdx;
         showToast(`${currentOpt.label} indisponível — mudado para ${nextOpt.label}.`);
-        updatePlayer();
+        if (scoresLeagueSelect && state.profile?.defaultLeague && Array.from(scoresLeagueSelect.options).some((o) => o.value === state.profile.defaultLeague)) {
+    scoresLeagueSelect.value = state.profile.defaultLeague;
+  }
+  syncProfileNavBtn();
+  updatePlayer();
         return;
       }
       renderOptions(channel);
@@ -647,7 +657,11 @@
     state.channelId = channelId;
     state.optionIndex = 0;
     localStorage.setItem('guitv_last_channel', channelId);
-    updatePlayer();
+    if (scoresLeagueSelect && state.profile?.defaultLeague && Array.from(scoresLeagueSelect.options).some((o) => o.value === state.profile.defaultLeague)) {
+    scoresLeagueSelect.value = state.profile.defaultLeague;
+  }
+  syncProfileNavBtn();
+  updatePlayer();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1154,7 +1168,11 @@
         iframePlayer2.removeAttribute('sandbox');
         showToast('Anti-Popup desativado para este player.');
       }
-      updatePlayer();
+      if (scoresLeagueSelect && state.profile?.defaultLeague && Array.from(scoresLeagueSelect.options).some((o) => o.value === state.profile.defaultLeague)) {
+    scoresLeagueSelect.value = state.profile.defaultLeague;
+  }
+  syncProfileNavBtn();
+  updatePlayer();
       if (state.multiScreen) loadPlayer2(player2ChannelSelect.value);
     });
   }
@@ -2392,24 +2410,132 @@
     });
   }
 
-  // Profile View (Equipas Favoritas, Jogos Favoritos, Canais & Lembretes)
+  function syncProfileNavBtn() {
+    if (!profileBtn) return;
+    const p = state.profile || {};
+    const label = p.name && p.name !== 'O Meu Perfil' ? p.name : 'Perfil';
+    const icon = p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" class="profile-nav-img" />` : `${p.avatar || '👤'} `;
+    profileBtn.innerHTML = `${icon}<span>${label}</span>`;
+  }
+
+  // Profile View (Equipas Favoritas, Jogos Favoritos, Canais & Lembretes + Edição)
   async function renderProfile() {
     if (!profileHero || !profileGrid) return;
+    const p = state.profile || {};
+    const avatarHtml = p.avatarUrl
+      ? `<img src="${p.avatarUrl}" alt="Avatar" class="profile-avatar-img" />`
+      : `<span>${p.avatar || '👤'}</span>`;
 
-    profileHero.innerHTML = `
+    const avatarChoices = ['👤', '⚽', '🏆', '🦁', '🦅', '🐉', '🔥', '⚡', '🎮', '📺'];
+
+    profileHero.innerHTML = state.editingProfile
+      ? `
+      <form class="profile-edit-form" id="profileEditForm">
+        <div class="profile-edit-head">
+          <h2>Editar Perfil</h2>
+          <div class="profile-edit-actions">
+            <button type="button" class="btn-ghost btn-sm" id="profileCancelEditBtn">Cancelar</button>
+            <button type="submit" class="btn-primary-sm" id="profileSaveBtn">Guardar</button>
+          </div>
+        </div>
+        <div class="profile-edit-grid">
+          <label class="profile-field">
+            <span>Nome</span>
+            <input type="text" id="profNameInput" maxlength="28" value="${(p.name || '').replace(/"/g, '&quot;')}" placeholder="O teu nome" />
+          </label>
+          <label class="profile-field">
+            <span>Bio / Clube</span>
+            <input type="text" id="profBioInput" maxlength="50" value="${(p.bio || '').replace(/"/g, '&quot;')}" placeholder="Ex.: Adepto de futebol" />
+          </label>
+          <label class="profile-field">
+            <span>URL de Foto (opcional)</span>
+            <input type="url" id="profAvatarUrlInput" value="${(p.avatarUrl || '').replace(/"/g, '&quot;')}" placeholder="https://..." />
+          </label>
+          <label class="profile-field">
+            <span>Competição Favorita (Resultados)</span>
+            <select id="profLeagueInput" class="league-select">
+              <option value="all">Todas as Ligas Principais</option>
+              <option value="soccer/por.1">Liga Portugal Betclic</option>
+              <option value="soccer/eng.1">Premier League</option>
+              <option value="soccer/esp.1">La Liga</option>
+              <option value="soccer/ita.1">Serie A</option>
+              <option value="soccer/ger.1">Bundesliga</option>
+              <option value="soccer/fra.1">Ligue 1</option>
+              <option value="soccer/uefa.champions">Champions League</option>
+              <option value="basketball/nba">NBA</option>
+            </select>
+          </label>
+        </div>
+        <div class="profile-avatar-picker">
+          <span>Avatar:</span>
+          ${avatarChoices
+            .map(
+              (em) =>
+                `<button type="button" class="profile-emoji-btn ${(p.avatar || '👤') === em ? 'active' : ''}" data-emoji="${em}">${em}</button>`
+            )
+            .join('')}
+        </div>
+      </form>`
+      : `
       <div class="profile-hero-left">
-        <div class="profile-avatar">👤</div>
+        <div class="profile-avatar">${avatarHtml}</div>
         <div>
-          <h1 class="profile-title">O Meu Perfil</h1>
+          <h1 class="profile-title">${p.name || 'O Meu Perfil'}</h1>
+          ${p.bio ? `<p class="profile-bio">${p.bio}</p>` : ''}
           <p class="profile-sub">${state.favTeams.length} equipa(s) • ${state.favMatches.length} jogo(s) • ${state.favorites.length} canal(is) favoritos</p>
         </div>
       </div>
       <div class="profile-hero-actions">
+        <button type="button" class="btn-ghost btn-sm" id="profileEditToggleBtn">✏️ Editar Perfil</button>
         <button type="button" class="btn-ghost btn-sm ${state.alertsEnabled ? 'active' : ''}" id="profileAlertsToggleBtn">
           ${state.alertsEnabled ? '🔔 Alertas ON' : '🔔 Alertas OFF'}
         </button>
         <button type="button" class="btn-ghost btn-sm" id="profileTestSoundBtn">🔊 Testar Som</button>
       </div>`;
+
+    if (state.editingProfile) {
+      const form = document.getElementById('profileEditForm');
+      const leagueIn = document.getElementById('profLeagueInput');
+      if (leagueIn) leagueIn.value = p.defaultLeague || 'all';
+      let chosenEmoji = p.avatar || '👤';
+      form?.querySelectorAll('.profile-emoji-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          chosenEmoji = b.dataset.emoji;
+          form.querySelectorAll('.profile-emoji-btn').forEach((x) => x.classList.toggle('active', x === b));
+        });
+      });
+      document.getElementById('profileCancelEditBtn')?.addEventListener('click', () => {
+        state.editingProfile = false;
+        renderProfile();
+      });
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newName = (document.getElementById('profNameInput')?.value || '').trim() || 'O Meu Perfil';
+        const newBio = (document.getElementById('profBioInput')?.value || '').trim();
+        const newUrl = (document.getElementById('profAvatarUrlInput')?.value || '').trim();
+        const newLeague = leagueIn?.value || 'all';
+        state.profile = {
+          name: newName,
+          bio: newBio,
+          avatar: chosenEmoji,
+          avatarUrl: newUrl,
+          defaultLeague: newLeague
+        };
+        localStorage.setItem('guitv_profile', JSON.stringify(state.profile));
+        if (scoresLeagueSelect && Array.from(scoresLeagueSelect.options).some((o) => o.value === newLeague)) {
+          scoresLeagueSelect.value = newLeague;
+        }
+        state.editingProfile = false;
+        syncProfileNavBtn();
+        showToast('Perfil guardado!');
+        renderProfile();
+      });
+    } else {
+      document.getElementById('profileEditToggleBtn')?.addEventListener('click', () => {
+        state.editingProfile = true;
+        renderProfile();
+      });
+    }
 
     const pAlertsBtn = document.getElementById('profileAlertsToggleBtn');
     if (pAlertsBtn) {
@@ -2625,6 +2751,10 @@
     state.view = 'player';
   }
 
+  if (scoresLeagueSelect && state.profile?.defaultLeague && Array.from(scoresLeagueSelect.options).some((o) => o.value === state.profile.defaultLeague)) {
+    scoresLeagueSelect.value = state.profile.defaultLeague;
+  }
+  syncProfileNavBtn();
   updatePlayer();
   renderHome();
   switchView(state.view);
