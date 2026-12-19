@@ -38,6 +38,8 @@
     scoresDate: new Date().toISOString().slice(0, 10),
     scoresSearch: '',
     scoresEvents: [],
+    teamsDirectory: [],
+    teamsDirectoryLoaded: false,
     scoresTimer: null,
     activeMatch: null,
     epg: null,
@@ -1476,8 +1478,43 @@
       scoresMetaBar.textContent = `${filtered.length} jogo(s) • ${liveTotal} ao vivo • Atualizado às ${new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
     }
 
+    let teamsMatchHtml = '';
+    if (q.length >= 2) {
+      ensureTeamsDirectory();
+      const normQ = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const matchedTeams = (state.teamsDirectory || [])
+        .filter((t) => {
+          const hay = `${t.name} ${t.shortName}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+          return hay.includes(normQ);
+        })
+        .slice(0, 12);
+      if (matchedTeams.length) {
+        teamsMatchHtml = `
+        <div class="fs-league-group fs-teams-search-box">
+          <div class="fs-league-header">
+            <div class="fs-league-title"><span>🔍 Equipas encontradas</span></div>
+            <span class="fs-league-count">${matchedTeams.length}</span>
+          </div>
+          <div class="fs-teams-search-grid">
+            ${matchedTeams
+              .map(
+                (t) => `
+              <button type="button" class="fs-team-search-chip fs-team-link" data-team-id="${t.id}" data-team-path="${t.path}">
+                ${t.logo ? `<img src="${t.logo}" alt="" loading="lazy" />` : ''}
+                <span class="fs-team-search-text">
+                  <strong>${t.name}${isFavTeam(t.id) ? ' ★' : ''}</strong>
+                  <small>${t.leagueName}</small>
+                </span>
+              </button>`
+              )
+              .join('')}
+          </div>
+        </div>`;
+      }
+    }
+
     if (!filtered.length) {
-      scoresGrid.innerHTML = '<div class="empty-state">Sem jogos encontrados para os filtros selecionados.</div>';
+      scoresGrid.innerHTML = teamsMatchHtml + (teamsMatchHtml ? '' : '<div class="empty-state">Sem jogos encontrados para os filtros selecionados.</div>');
       return;
     }
 
@@ -1490,7 +1527,9 @@
       grouped.get(key).events.push(ev);
     });
 
-    scoresGrid.innerHTML = Array.from(grouped.values())
+    scoresGrid.innerHTML =
+      teamsMatchHtml +
+      Array.from(grouped.values())
       .map(
         (grp) => `
       <div class="fs-league-group">
@@ -1553,7 +1592,58 @@
       .join('');
   }
 
+  let teamsDirectoryPromise = null;
+  function ensureTeamsDirectory() {
+    if (state.teamsDirectoryLoaded || teamsDirectoryPromise) return teamsDirectoryPromise;
+    const leagues = [
+      { path: 'soccer/por.1', name: 'Liga Portugal Betclic' },
+      { path: 'soccer/eng.1', name: 'Premier League' },
+      { path: 'soccer/esp.1', name: 'La Liga' },
+      { path: 'soccer/ita.1', name: 'Serie A' },
+      { path: 'soccer/ger.1', name: 'Bundesliga' },
+      { path: 'soccer/fra.1', name: 'Ligue 1' },
+      { path: 'basketball/nba', name: 'NBA' }
+    ];
+    teamsDirectoryPromise = Promise.allSettled(
+      leagues.map(async (lg) => {
+        const res = await fetch(`https://site.web.api.espn.com/apis/site/v2/sports/${lg.path}/teams?limit=100`);
+        if (!res.ok) return [];
+        const j = await res.json();
+        const raw = j.sports?.[0]?.leagues?.[0]?.teams || [];
+        return raw.map((x) => ({
+          id: x.team?.id || '',
+          name: x.team?.displayName || x.team?.name || '-',
+          shortName: x.team?.shortDisplayName || x.team?.abbreviation || '',
+          logo: x.team?.logos?.[0]?.href || '',
+          path: lg.path,
+          leagueName: lg.name
+        }));
+      })
+    ).then((results) => {
+      const seen = new Set();
+      const all = [];
+      results.forEach((r) => {
+        if (r.status === 'fulfilled') {
+          r.value.forEach((t) => {
+            const key = `${t.path}:${t.id}`;
+            if (t.id && !seen.has(key)) {
+              seen.add(key);
+              all.push(t);
+            }
+          });
+        }
+      });
+      state.teamsDirectory = all;
+      state.teamsDirectoryLoaded = true;
+      if (state.view === 'scores' && (state.scoresSearch || '').trim().length >= 2) {
+        renderScoresList();
+      }
+    });
+    return teamsDirectoryPromise;
+  }
+
   async function loadScores(sportPath, silent = false) {
+    ensureTeamsDirectory();
     if (!silent) {
       scoresGrid.innerHTML = '<div class="empty-state">A carregar jogos e resultados reais...</div>';
     }

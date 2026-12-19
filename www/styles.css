@@ -3049,3 +3049,56 @@ input {
     flex-shrink: 0;
   }
 }
+
+/* Teams Search Directory in Scores */
+.fs-teams-search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  padding: 12px;
+}
+
+.fs-team-search-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.fs-team-search-chip:hover {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.08);
+  text-decoration: none;
+}
+
+.fs-team-search-chip img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.fs-team-search-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fs-team-search-text strong {
+  font-size: 0.84rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fs-team-search-text small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
