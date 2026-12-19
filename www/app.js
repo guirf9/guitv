@@ -2018,37 +2018,47 @@
     }
     return `<div class="fs-league-group"><div class="fs-matches-list">${list
       .map((ev) => {
+        const isLive = ev.state === 'in';
+        const isPre = ev.state === 'pre';
         const dt = ev.date ? new Date(ev.date) : null;
         const dateStr = dt ? dt.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' }) : '';
         const timeStr = dt ? formatTime(dt.getTime()) : '';
-        const badge = ev.outcome
-          ? `<span class="fs-form-pill ${ev.outcome === 'W' ? 'win' : ev.outcome === 'L' ? 'loss' : 'draw'}">${ev.outcome === 'W' ? 'V' : ev.outcome === 'L' ? 'D' : 'E'}</span>`
+        const badge = isLive
+          ? '<span class="live-tag"><span class="dot"></span> VIVO</span>'
+          : ev.outcome
+            ? `<span class="fs-form-pill ${ev.outcome === 'W' ? 'win' : ev.outcome === 'L' ? 'loss' : 'draw'}">${ev.outcome === 'W' ? 'V' : ev.outcome === 'L' ? 'D' : 'E'}</span>`
+            : '';
+        const tvMatch = !isPre && !isLive ? null : findLiveChannelForMatch(ev.home.name, ev.away.name, ev.date, isLive ? 'in' : 'pre');
+        const timeCell = isLive
+          ? `<span class="fs-time live">${ev.detail || 'AO VIVO'}</span>`
+          : `<span class="fs-time">${isUpcoming ? `${dateStr} • ${timeStr}` : dateStr}</span>`;
+        const tvBtn = tvMatch
+          ? isLive
+            ? `<button type="button" class="fs-watch-btn" data-watch-ch="${tvMatch.channel.id}">📺 ${tvMatch.channel.short}</button>`
+            : `<button type="button" class="fs-tv-badge" data-watch-ch="${tvMatch.channel.id}">📺 ${tvMatch.channel.short}</button>`
           : '';
-        const tvMatch = isUpcoming ? findLiveChannelForMatch(ev.home.name, ev.away.name, ev.date, 'pre') : null;
         return `
-      <div class="fs-match-row" data-event-id="${ev.id}" data-path="${ev.path}">
+      <div class="fs-match-row ${isLive ? 'is-live' : ''}" data-event-id="${ev.id}" data-path="${ev.path}">
         <div class="team-outcome-cell">${badge || `<span class="fs-time">${dateStr}</span>`}</div>
-        <div class="fs-match-time">
-          <span class="fs-time">${isUpcoming ? `${dateStr} • ${timeStr}` : dateStr}</span>
-        </div>
+        <div class="fs-match-time">${timeCell}</div>
         <div class="fs-match-teams">
           <div class="fs-team-line ${ev.home.winner ? 'winner' : ''}">
             <div class="fs-team-info ${ev.home.id ? 'fs-team-link' : ''}" ${ev.home.id ? `data-team-id="${ev.home.id}" data-team-path="${ev.path}"` : ''}>
               ${ev.home.logo ? `<img src="${ev.home.logo}" alt="" loading="lazy" />` : ''}
               <span>${ev.home.name}</span>
             </div>
-            <span class="fs-team-score">${isUpcoming ? '-' : ev.home.score}</span>
+            <span class="fs-team-score ${isLive ? 'live' : ''}">${isPre ? '-' : ev.home.score}</span>
           </div>
           <div class="fs-team-line ${ev.away.winner ? 'winner' : ''}">
             <div class="fs-team-info ${ev.away.id ? 'fs-team-link' : ''}" ${ev.away.id ? `data-team-id="${ev.away.id}" data-team-path="${ev.path}"` : ''}>
               ${ev.away.logo ? `<img src="${ev.away.logo}" alt="" loading="lazy" />` : ''}
               <span>${ev.away.name}</span>
             </div>
-            <span class="fs-team-score">${isUpcoming ? '-' : ev.away.score}</span>
+            <span class="fs-team-score ${isLive ? 'live' : ''}">${isPre ? '-' : ev.away.score}</span>
           </div>
         </div>
         <div class="fs-match-actions">
-          ${tvMatch ? `<button type="button" class="fs-tv-badge" data-watch-ch="${tvMatch.channel.id}">📺 ${tvMatch.channel.short}</button>` : ''}
+          ${tvBtn}
           <span class="fs-detail-arrow">›</span>
         </div>
       </div>`;
@@ -2151,7 +2161,7 @@
   }
   if (teamBody) {
     teamBody.addEventListener('click', (e) => {
-      const watchBtn = e.target.closest('.fs-tv-badge');
+      const watchBtn = e.target.closest('.fs-watch-btn, .fs-tv-badge');
       if (watchBtn) {
         e.stopPropagation();
         openChannelInPlayer(watchBtn.dataset.watchCh);
@@ -2201,6 +2211,21 @@
   setInterval(() => {
     if (state.view === 'scores') {
       loadScores(scoresLeagueSelect.value, true);
+    }
+    if (state.view === 'team' && state.activeTeam) {
+      const hasLive = (state.activeTeam.upcoming || []).some((e) => e.state === 'in');
+      if (hasLive) {
+        fetchTeamPageData(state.activeTeam.path, state.activeTeam.id)
+          .then((fresh) => {
+            if (state.view === 'team' && state.activeTeam?.id === fresh.id) {
+              state.activeTeam = fresh;
+              if (state.activeTeamTab === 'upcoming' || state.activeTeamTab === 'results') {
+                renderTeamTab(state.activeTeamTab);
+              }
+            }
+          })
+          .catch(() => {});
+      }
     }
     if (state.view === 'player') {
       checkChannelHealth(getChannel(state.channelId), false);
