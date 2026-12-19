@@ -126,10 +126,11 @@ const CHANNELS = [
     color: '#1e293b',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/ELEVEN1' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven1.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven1.php' },
-      { label: 'Opção 4', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://meteflix.pro/channel/dazn-854' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-455.php' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven1.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven1.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://meteflix.pro/channel/dazn-854' }
     ]
   },
   {
@@ -141,9 +142,10 @@ const CHANNELS = [
     color: '#334155',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/ELEVEN2' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven2.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven2.php' },
-      { label: 'Opção 4', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn2' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-456.php' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven2.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven2.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn2' }
     ]
   },
   {
@@ -155,9 +157,32 @@ const CHANNELS = [
     color: '#475569',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/ELEVEN3' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven3.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven3.php' },
-      { label: 'Opção 4', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn3' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-457.php' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/eleven3.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/eleven3.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://v2.rdembed.sbs/dazn3' }
+    ]
+  },
+  {
+    id: 'dazn4',
+    epgId: 'DAZN.4.pt',
+    short: 'DAZN 4',
+    name: 'DAZN 4',
+    category: 'sports',
+    color: '#1e293b',
+    options: [
+      { label: 'Opção 1', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-458.php' }
+    ]
+  },
+  {
+    id: 'dazn5',
+    epgId: 'DAZN.5.pt',
+    short: 'DAZN 5',
+    name: 'DAZN 5',
+    category: 'sports',
+    color: '#334155',
+    options: [
+      { label: 'Opção 1', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-459.php' }
     ]
   },
   {
