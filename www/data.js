@@ -9,10 +9,11 @@ const CHANNELS = [
     color: '#0284c7',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT1' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv1.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv1.php' },
-      { label: 'Opção 4', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv&height=400&width=600' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-49.php' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv1.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv1.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv&height=400&width=600' }
     ]
   },
   {
@@ -24,10 +25,11 @@ const CHANNELS = [
     color: '#0369a1',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT2' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv2.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv2.php' },
-      { label: 'Opção 4', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv2' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv2&height=400&width=600' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-74.php' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv2.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv2.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv2' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv2&height=400&width=600' }
     ]
   },
   {
@@ -39,10 +41,11 @@ const CHANNELS = [
     color: '#0ea5e9',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT3' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv3.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv3.php' },
-      { label: 'Opção 4', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv3' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv3&height=400&width=600' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-454.php' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv3.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv3.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv3' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv3&height=400&width=600' }
     ]
   },
   {
@@ -54,10 +57,11 @@ const CHANNELS = [
     color: '#0284c7',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT4' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv4.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv4.php' },
-      { label: 'Opção 4', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv4' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv4&height=400&width=600' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-289.php' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv4.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv4.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv4' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv4&height=400&width=600' }
     ]
   },
   {
@@ -69,10 +73,11 @@ const CHANNELS = [
     color: '#0369a1',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT5' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv5.php' },
-      { label: 'Opção 3', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv5.php' },
-      { label: 'Opção 4', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv5' },
-      { label: 'Opção 5', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv5&height=400&width=600' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-290.php' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://sportsoonline.click/channels/pt/sporttv5.php' },
+      { label: 'Opção 4', type: 'iframe', url: 'https://w6.sportsonliine.click/channels/pt/sporttv5.php' },
+      { label: 'Opção 5', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv5' },
+      { label: 'Opção 6', type: 'iframe', url: 'https://tvdesporto.live/play.php?canal=sporttv5&height=400&width=600' }
     ]
   },
   {
@@ -84,7 +89,8 @@ const CHANNELS = [
     color: '#0ea5e9',
     options: [
       { label: 'Opção 1', type: 'iframe', url: 'https://wideiptv.top/player/SPT6' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv6' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://dlstreams.pk/stream/stream-291.php' },
+      { label: 'Opção 3', type: 'iframe', url: 'https://v2.rdembed.sbs/sporttv6' }
     ]
   },
   {
