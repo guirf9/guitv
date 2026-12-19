@@ -60,5 +60,5 @@ jobs:
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: guiTV-unsigned-ipa
+          name: guiTV-v2.0
           path: guiTV-unsigned.ipa
