@@ -2803,3 +2803,25 @@ button, a, select, input {
     grid-template-columns: 1fr;
   }
 }
+
+.team-fav-btn {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.team-fav-btn:hover {
+  border-color: #fbbf24;
+}
+
+.team-fav-btn.active {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: #fbbf24;
+  color: #fde68a;
+}

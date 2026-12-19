@@ -24,8 +24,10 @@
     favorites: loadJsonStorage('guitv_favorites', []),
     reminders: loadJsonStorage('guitv_reminders', []),
     favMatches: loadJsonStorage('guitv_fav_matches', []),
+    favTeams: loadJsonStorage('guitv_fav_teams', []),
     alertsEnabled: loadJsonStorage('guitv_score_alerts', false),
     lastFavSnapshot: new Map(),
+    lastKeyEventCount: new Map(),
     optionHealth: new Map(),
     lastHealthCheckAt: new Map(),
     showOfflineOptions: false,
@@ -1248,35 +1250,99 @@
     } catch {}
   }
 
-  function checkFavoriteAlerts(events) {
-    if (!state.favMatches.length) return;
+  function isFavTeam(teamId) {
+    if (!teamId) return false;
+    return state.favTeams.some((t) => String(t.id) === String(teamId));
+  }
+
+  async function toggleFavTeam(team) {
+    if (!team?.id) return;
+    const exists = isFavTeam(team.id);
+    if (exists) {
+      state.favTeams = state.favTeams.filter((t) => String(t.id) !== String(team.id));
+      showToast(`${team.name} removida das equipas favoritas.`);
+    } else {
+      state.favTeams.push({ id: String(team.id), path: team.path, name: team.name, logo: team.logo || '' });
+      if (!state.alertsEnabled) {
+        state.alertsEnabled = true;
+        localStorage.setItem('guitv_score_alerts', 'true');
+        if (scoresAlertsBtn) {
+          scoresAlertsBtn.classList.add('active');
+          scoresAlertsBtn.textContent = '🔔 Alertas ON';
+        }
+      }
+      if ('Notification' in window && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch {}
+      }
+      showToast(`★ ${team.name} adicionada aos favoritos! Vais receber alertas de golo e eventos.`);
+    }
+    localStorage.setItem('guitv_fav_teams', JSON.stringify(state.favTeams));
+  }
+
+  function sendMatchNotification(title, body) {
+    showToast(body);
+    if (state.alertsEnabled) {
+      playGoalSound();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body });
+      }
+    }
+  }
+
+  async function checkFavoriteAlerts(events) {
+    if (!state.favMatches.length && !state.favTeams.length) return;
     for (const ev of events) {
-      if (!state.favMatches.includes(ev.id)) continue;
+      const tracked = state.favMatches.includes(ev.id) || isFavTeam(ev.home.id) || isFavTeam(ev.away.id);
+      if (!tracked) continue;
+
       const prev = state.lastFavSnapshot.get(ev.id);
       const curScore = `${ev.home.score}-${ev.away.score}`;
       if (prev) {
         if (prev.state === 'pre' && ev.state === 'in') {
-          const msg = `⚽ Começou: ${ev.home.name} vs ${ev.away.name}`;
-          showToast(msg);
-          if (state.alertsEnabled) {
-            playGoalSound();
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification('guiTV • Início de Jogo', { body: msg });
-            }
-          }
+          sendMatchNotification('guiTV • Início de Jogo', `⚽ Começou: ${ev.home.name} vs ${ev.away.name}`);
         } else if (ev.state === 'in' && prev.score !== curScore) {
-          const msg = `⚽ GOLO/PLACAR! ${ev.home.name} ${ev.home.score} - ${ev.away.score} ${ev.away.name}`;
-          showToast(msg);
-          if (state.alertsEnabled) {
-            playGoalSound();
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification('guiTV • Alteração no Placar', { body: msg });
-            }
-          }
+          sendMatchNotification('guiTV • GOLO / Placar', `⚽ GOLO! ${ev.home.name} ${ev.home.score} - ${ev.away.score} ${ev.away.name}`);
+        } else if (prev.state === 'in' && ev.state === 'post') {
+          sendMatchNotification('guiTV • Fim do Jogo', `🏁 Terminou: ${ev.home.name} ${ev.home.score} - ${ev.away.score} ${ev.away.name}`);
         }
       }
       state.lastFavSnapshot.set(ev.id, { state: ev.state, score: curScore });
+
+      // Verificar eventos importantes (cartões vermelhos, golos detalhados) em jogos ao vivo
+      if (ev.state === 'in' && state.alertsEnabled) {
+        try {
+          const summary = await fetchMatchSummaryData(ev.path, ev.id);
+          const eventsList = summary.keyEvents || [];
+          const prevCount = state.lastKeyEventCount.get(ev.id);
+          if (typeof prevCount === 'number' && eventsList.length > prevCount) {
+            const newItems = eventsList.slice(prevCount);
+            for (const k of newItems) {
+              if (k.redCard) {
+                sendMatchNotification('guiTV • Cartão Vermelho', `🟥 ${ev.home.name} vs ${ev.away.name} (${k.clock}): ${k.text || 'Cartão vermelho'}`);
+              } else if (k.scoringPlay && k.text) {
+                sendMatchNotification('guiTV • Golo', `⚽ ${k.clock} • ${k.text}`);
+              }
+            }
+          }
+          state.lastKeyEventCount.set(ev.id, eventsList.length);
+        } catch {}
+      }
     }
+  }
+
+  async function pollFavoriteTeamsBackground() {
+    if (!state.alertsEnabled || (!state.favTeams.length && !state.favMatches.length)) return;
+    const paths = new Set(state.favTeams.map((t) => t.path).filter(Boolean));
+    if (!paths.size) paths.add('soccer/por.1');
+    const todayStr = toEspnDate(new Date().toISOString().slice(0, 10));
+    try {
+      const results = await Promise.allSettled([...paths].map((p) => fetchLeagueScores(p, todayStr)));
+      const events = [];
+      results.forEach((r) => {
+        if (r.status === 'fulfilled' && Array.isArray(r.value?.events)) events.push(...r.value.events);
+      });
+      if (events.length) await checkFavoriteAlerts(events);
+    } catch {}
   }
 
   function findLiveChannelForMatch(homeName, awayName, matchDateIso = '', matchState = 'in') {
@@ -1388,7 +1454,7 @@
 
     const q = (state.scoresSearch || '').toLowerCase().trim();
     const filtered = allEvents.filter((ev) => {
-      if (state.scoresStatus === 'fav' && !state.favMatches.includes(ev.id)) return false;
+      if (state.scoresStatus === 'fav' && !state.favMatches.includes(ev.id) && !isFavTeam(ev.home.id) && !isFavTeam(ev.away.id)) return false;
       if (state.scoresStatus === 'in' && ev.state !== 'in') return false;
       if (state.scoresStatus === 'post' && ev.state !== 'post') return false;
       if (state.scoresStatus === 'pre' && ev.state !== 'pre') return false;
@@ -1449,14 +1515,14 @@
                 <div class="fs-team-line ${ev.home.winner ? 'winner' : ''}">
                   <div class="fs-team-info ${ev.home.id ? 'fs-team-link' : ''}" ${ev.home.id ? `data-team-id="${ev.home.id}" data-team-path="${ev.path}"` : ''}>
                     ${ev.home.logo ? `<img src="${ev.home.logo}" alt="" loading="lazy" />` : ''}
-                    <span>${ev.home.name}</span>
+                    <span>${ev.home.name}${isFavTeam(ev.home.id) ? ' ★' : ''}</span>
                   </div>
                   <span class="fs-team-score ${isLive ? 'live' : ''}">${isPre ? '-' : ev.home.score}</span>
                 </div>
                 <div class="fs-team-line ${ev.away.winner ? 'winner' : ''}">
                   <div class="fs-team-info ${ev.away.id ? 'fs-team-link' : ''}" ${ev.away.id ? `data-team-id="${ev.away.id}" data-team-path="${ev.path}"` : ''}>
                     ${ev.away.logo ? `<img src="${ev.away.logo}" alt="" loading="lazy" />` : ''}
-                    <span>${ev.away.name}</span>
+                    <span>${ev.away.name}${isFavTeam(ev.away.id) ? ' ★' : ''}</span>
                   </div>
                   <span class="fs-team-score ${isLive ? 'live' : ''}">${isPre ? '-' : ev.away.score}</span>
                 </div>
@@ -2128,6 +2194,7 @@
     try {
       const t = await fetchTeamPageData(sportPath, teamId);
       state.activeTeam = t;
+      const favActive = isFavTeam(t.id);
       teamHeroCard.innerHTML = `
         <div class="team-hero-accent" style="background:${t.color}"></div>
         <div class="team-hero-main">
@@ -2138,9 +2205,21 @@
             <div class="team-hero-meta">
               ${t.standingSummary ? `<span class="standings-badge">${t.standingSummary}</span>` : ''}
               ${t.record ? `<span class="count-pill">Registo: ${t.record}</span>` : ''}
+              <button type="button" class="team-fav-btn ${favActive ? 'active' : ''}" id="teamFavToggleBtn">
+                ${favActive ? '★ Equipa Favorita' : '☆ Seguir Equipa (Alertas)'}
+              </button>
             </div>
           </div>
         </div>`;
+      const teamFavBtn = document.getElementById('teamFavToggleBtn');
+      if (teamFavBtn) {
+        teamFavBtn.addEventListener('click', async () => {
+          await toggleFavTeam(t);
+          const nowFav = isFavTeam(t.id);
+          teamFavBtn.classList.toggle('active', nowFav);
+          teamFavBtn.textContent = nowFav ? '★ Equipa Favorita' : '☆ Seguir Equipa (Alertas)';
+        });
+      }
       await renderTeamTab('upcoming');
     } catch (err) {
       teamHeroCard.innerHTML = `<div class="empty-state">Erro ao carregar equipa: ${err.message}</div>`;
@@ -2211,6 +2290,8 @@
   setInterval(() => {
     if (state.view === 'scores') {
       loadScores(scoresLeagueSelect.value, true);
+    } else {
+      pollFavoriteTeamsBackground();
     }
     if (state.view === 'team' && state.activeTeam) {
       const hasLive = (state.activeTeam.upcoming || []).some((e) => e.state === 'in');
