@@ -318,10 +318,15 @@
     video.classList.remove('hidden');
     setOverlay(true, 'A ligar ao stream...');
 
+    const needsProxy =
+      /^https?:$/.test(window.location.protocol) &&
+      /streaming-live\.rtp\.pt|okast\.tv|live\.impresa\.pt/i.test(option.url);
+    const streamUrl = needsProxy ? `/api/stream?url=${encodeURIComponent(option.url)}` : option.url;
+
     if (window.Hls && window.Hls.isSupported()) {
       const hls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
       state.hls = hls;
-      hls.loadSource(option.url);
+      hls.loadSource(streamUrl);
       hls.attachMedia(video);
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
         setOverlay(false);
@@ -333,7 +338,7 @@
         }
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = option.url;
+      video.src = streamUrl;
       video.load();
       const hideOnReady = () => {
         setOverlay(false);
