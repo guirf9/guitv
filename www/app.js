@@ -1692,18 +1692,29 @@
     const m = state.activeMatch;
     if (!m) return;
     if (tab === 'summary') {
-      const eventsHtml = m.keyEvents?.length
-        ? `<div class="fs-events-list">${m.keyEvents
+      const importantEvents = (m.keyEvents || []).filter((k) => {
+        const tp = (k.type || '').toLowerCase();
+        const tx = (k.text || '').toLowerCase();
+        if (k.scoringPlay || k.redCard || k.yellowCard) return true;
+        if (/substit/i.test(tp) || /replaces|substitution/i.test(tx)) return true;
+        if (/penalty|var/i.test(tp)) return true;
+        return false;
+      });
+      const eventsHtml = importantEvents.length
+        ? `<div class="fs-events-list">${importantEvents
             .map((k) => {
-              const icon = k.scoringPlay ? '⚽' : k.redCard ? '🟥' : k.yellowCard ? '🟨' : '🔄';
-              return `<div class="fs-event-item ${k.isHome ? 'home' : 'away'}">
-                <span class="fs-event-min">${k.clock}</span>
+              const tp = (k.type || '').toLowerCase();
+              const isSub = /substit/i.test(tp) || /replaces|substitution/i.test(k.text || '');
+              const icon = k.scoringPlay ? '⚽' : k.redCard ? '🟥' : k.yellowCard ? '🟨' : isSub ? '🔄' : '📌';
+              const sideCls = k.isHome === true ? 'home' : k.isHome === false ? 'away' : '';
+              return `<div class="fs-event-item ${sideCls}">
+                <span class="fs-event-min">${k.clock || '-'}</span>
                 <span class="fs-event-icon">${icon}</span>
                 <span class="fs-event-text">${k.text || k.type}</span>
               </div>`;
             })
             .join('')}</div>`
-        : '<div class="empty-state">Sem eventos registados para este jogo.</div>';
+        : '<div class="empty-state">Sem golos, cartões ou substituições registados.</div>';
 
       const formHtml = m.lastFive?.length
         ? `<div class="fs-form-section">
