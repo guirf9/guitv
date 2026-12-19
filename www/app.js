@@ -320,7 +320,7 @@
 
     const needsProxy =
       /^https?:$/.test(window.location.protocol) &&
-      /streaming-live\.rtp\.pt|okast\.tv|live\.impresa\.pt/i.test(option.url);
+      /streaming-live\.rtp\.pt|okast\.tv|live\.impresa\.pt|wurl\.com/i.test(option.url);
     const streamUrl = needsProxy ? `/api/stream?url=${encodeURIComponent(option.url)}` : option.url;
 
     const startHlsPlayer = (urlToPlay, allowDirectFallback) => {
