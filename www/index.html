@@ -159,7 +159,7 @@
           </div>
         </div>
         <div class="player-header-actions">
-          <button class="btn-ghost btn-sm" id="antiPopupBtn" title="Bloquear pop-ups e redirecionamentos no player">
+          <button class="btn-ghost btn-sm active" id="antiPopupBtn" title="Bloquear pop-ups e redirecionamentos no player">
             🛡️ Anti-Popup
           </button>
           <button class="btn-ghost btn-sm" id="multiScreenBtn" title="Ver 2 canais ao mesmo tempo">
@@ -183,6 +183,7 @@
         <div class="video-wrapper">
           <video id="videoPlayer" controls playsinline webkit-playsinline preload="metadata" class="hidden"></video>
           <iframe id="iframePlayer" class="iframe-player" title="Player do Canal" allowfullscreen
+            sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"></iframe>
 
           <div class="player-overlay hidden" id="playerOverlay">
@@ -201,6 +202,7 @@
           <div class="video-wrapper">
             <video id="videoPlayer2" controls playsinline webkit-playsinline preload="metadata" class="hidden"></video>
             <iframe id="iframePlayer2" class="iframe-player" title="Player Secundário" allowfullscreen
+              sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"></iframe>
           </div>
         </div>
