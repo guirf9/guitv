@@ -229,7 +229,7 @@ const CHANNELS = [
   },
   {
     id: 'cnn-portugal',
-    epgId: 'CNN.Portugal.pt',
+    epgId: 'CNN.Portugal.HD.pt',
     short: 'CNN PT',
     name: 'CNN Portugal',
     category: 'general',
