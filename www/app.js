@@ -26,6 +26,9 @@
     favMatches: loadJsonStorage('guitv_fav_matches', []),
     alertsEnabled: loadJsonStorage('guitv_score_alerts', false),
     lastFavSnapshot: new Map(),
+    optionHealth: new Map(),
+    lastHealthCheckAt: new Map(),
+    showOfflineOptions: false,
     scoresStatus: 'all',
     scoresDate: new Date().toISOString().slice(0, 10),
     scoresSearch: '',
@@ -381,16 +384,71 @@
 
   function renderOptions(channel) {
     optionsList.innerHTML = '<span class="bar-label">Opções:</span>';
+    const hasOnline = channel.options.some((opt) => state.optionHealth.get(opt.url) === true);
+    let hiddenCount = 0;
+
     channel.options.forEach((opt, idx) => {
+      const health = state.optionHealth.get(opt.url);
+      const isOffline = health === false;
+      if (isOffline && hasOnline && !state.showOfflineOptions && idx !== state.optionIndex) {
+        hiddenCount += 1;
+        return;
+      }
       const btn = document.createElement('button');
-      btn.className = `option-btn ${idx === state.optionIndex ? 'active' : ''}`;
-      btn.textContent = opt.label;
+      btn.className = `option-btn ${idx === state.optionIndex ? 'active' : ''} ${isOffline ? 'is-offline' : ''}`;
+      btn.textContent = isOffline ? `${opt.label} (offline)` : opt.label;
       btn.addEventListener('click', () => {
         state.optionIndex = idx;
         updatePlayer();
       });
       optionsList.appendChild(btn);
     });
+
+    if (hiddenCount > 0 || state.showOfflineOptions) {
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'option-btn option-toggle-offline';
+      toggleBtn.textContent = state.showOfflineOptions ? 'Ocultar offline' : `+${hiddenCount} offline`;
+      toggleBtn.title = 'Mostrar ou ocultar opções detetadas como indisponíveis';
+      toggleBtn.addEventListener('click', () => {
+        state.showOfflineOptions = !state.showOfflineOptions;
+        renderOptions(channel);
+      });
+      optionsList.appendChild(toggleBtn);
+    }
+  }
+
+  async function checkChannelHealth(channel, force = false) {
+    if (!channel || !channel.options?.length) return;
+    if (!/^https?:$/.test(window.location.protocol)) return;
+    const now = Date.now();
+    const last = state.lastHealthCheckAt.get(channel.id) || 0;
+    if (!force && now - last < 4 * 60 * 1000) return;
+    state.lastHealthCheckAt.set(channel.id, now);
+
+    try {
+      const urls = channel.options.map((o) => o.url).join(',');
+      const res = await fetch(`/api/health?urls=${encodeURIComponent(urls)}`);
+      const ct = res.headers.get('content-type') || '';
+      if (!res.ok || !ct.includes('application/json')) return;
+      const data = await res.json();
+      const results = data.results || {};
+      Object.entries(results).forEach(([u, ok]) => {
+        state.optionHealth.set(u, Boolean(ok));
+      });
+
+      if (state.channelId !== channel.id) return;
+      const currentOpt = channel.options[state.optionIndex];
+      const firstOnlineIdx = channel.options.findIndex((o) => state.optionHealth.get(o.url) === true);
+      if (currentOpt && state.optionHealth.get(currentOpt.url) === false && firstOnlineIdx !== -1 && firstOnlineIdx !== state.optionIndex) {
+        const nextOpt = channel.options[firstOnlineIdx];
+        state.optionIndex = firstOnlineIdx;
+        showToast(`${currentOpt.label} indisponível — mudado para ${nextOpt.label}.`);
+        updatePlayer();
+        return;
+      }
+      renderOptions(channel);
+    } catch {}
   }
 
   function renderChannels() {
@@ -797,6 +855,7 @@
     renderChannels();
     loadOption(option);
     renderZappingBar();
+    checkChannelHealth(channel);
 
     const isSports = channel.category === 'sports';
     toggleStandingsBtn.classList.toggle('hidden', !isSports);
@@ -1848,6 +1907,9 @@
   setInterval(() => {
     if (state.view === 'scores') {
       loadScores(scoresLeagueSelect.value, true);
+    }
+    if (state.view === 'player') {
+      checkChannelHealth(getChannel(state.channelId), false);
     }
   }, 45000);
 

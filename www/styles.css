@@ -2466,3 +2466,13 @@ button, a, select, input {
   font-weight: 700;
   color: var(--text-primary);
 }
+
+.option-btn.is-offline {
+  opacity: 0.5;
+  border-style: dashed;
+}
+
+.option-toggle-offline {
+  opacity: 0.72;
+  font-size: 0.74rem;
+}
