@@ -1,4 +1,13 @@
 (() => {
+  const REMOTE_API_BASE = 'https://guitv.netlify.app';
+  const isCapacitorNative =
+    Boolean(window.Capacitor && (typeof window.Capacitor.isNativePlatform === 'function' ? window.Capacitor.isNativePlatform() : true)) ||
+    window.location.protocol === 'capacitor:' ||
+    window.location.protocol === 'file:' ||
+    (window.location.hostname === 'localhost' && !window.location.port);
+  const API_BASE = isCapacitorNative ? REMOTE_API_BASE : '';
+  const apiUrl = (path) => `${API_BASE}${path}`;
+
   function loadJsonStorage(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -168,7 +177,7 @@
       try {
         let data = null;
         try {
-          const res = await fetch('/api/epg');
+          const res = await fetch(apiUrl('/api/epg'));
           const contentType = res.headers.get('content-type') || '';
           if (res.ok && contentType.includes('application/json')) {
             data = await res.json();
@@ -360,7 +369,7 @@
     const needsProxy =
       /^https?:$/.test(window.location.protocol) &&
       /streaming-live\.rtp\.pt|okast\.tv|live\.impresa\.pt|wurl\.com/i.test(option.url);
-    const streamUrl = needsProxy ? `/api/stream?url=${encodeURIComponent(option.url)}` : option.url;
+    const streamUrl = needsProxy ? apiUrl(`/api/stream?url=${encodeURIComponent(option.url)}`) : option.url;
 
     const startHlsPlayer = (urlToPlay, allowDirectFallback) => {
       if (state.hls) {
@@ -471,7 +480,7 @@
 
     try {
       const urls = channel.options.map((o) => o.url).join(',');
-      const res = await fetch(`/api/health?urls=${encodeURIComponent(urls)}`);
+      const res = await fetch(apiUrl(`/api/health?urls=${encodeURIComponent(urls)}`));
       const ct = res.headers.get('content-type') || '';
       if (!res.ok || !ct.includes('application/json')) return;
       const data = await res.json();
@@ -742,7 +751,7 @@
   async function fetchStandingsData(sportPath) {
     let data = null;
     try {
-      const res = await fetch(`/api/standings?path=${encodeURIComponent(sportPath)}`);
+      const res = await fetch(apiUrl(`/api/standings?path=${encodeURIComponent(sportPath)}`));
       const contentType = res.headers.get('content-type') || '';
       if (res.ok && contentType.includes('application/json')) {
         data = await res.json();
@@ -1429,7 +1438,7 @@
 
   async function fetchLeagueScores(sportPath, datesStr) {
     try {
-      const res = await fetch(`/api/scores?path=${encodeURIComponent(sportPath)}&dates=${encodeURIComponent(datesStr)}`);
+      const res = await fetch(apiUrl(`/api/scores?path=${encodeURIComponent(sportPath)}&dates=${encodeURIComponent(datesStr)}`));
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) {
         return await res.json();
@@ -1696,7 +1705,7 @@
 
   async function fetchMatchSummaryData(sportPath, eventId) {
     try {
-      const res = await fetch(`/api/scores?path=${encodeURIComponent(sportPath)}&event=${encodeURIComponent(eventId)}`);
+      const res = await fetch(apiUrl(`/api/scores?path=${encodeURIComponent(sportPath)}&event=${encodeURIComponent(eventId)}`));
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) return await res.json();
     } catch {}
@@ -2142,7 +2151,7 @@
   // Team Page (Futuros Eventos, Resultados Anteriores, Constituição, Classificação)
   async function fetchTeamPageData(sportPath, teamId) {
     try {
-      const res = await fetch(`/api/scores?path=${encodeURIComponent(sportPath)}&team=${encodeURIComponent(teamId)}`);
+      const res = await fetch(apiUrl(`/api/scores?path=${encodeURIComponent(sportPath)}&team=${encodeURIComponent(teamId)}`));
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) return await res.json();
     } catch {}
@@ -2471,9 +2480,9 @@
       localAccs[state.authUser].userData = userData;
       localStorage.setItem('guitv_local_accounts', JSON.stringify(localAccs));
     }
-    if (state.authToken && /^https?:$/.test(window.location.protocol)) {
+    if (state.authToken && state.authToken !== 'local' && (/^https?:$/.test(window.location.protocol) || Boolean(API_BASE))) {
       try {
-        await fetch('/api/auth/sync', {
+        await fetch(apiUrl('/api/auth/sync'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -2523,9 +2532,9 @@
     }
 
     let handledByServer = false;
-    if (/^https?:$/.test(window.location.protocol)) {
+    if (/^https?:$/.test(window.location.protocol) || Boolean(API_BASE)) {
       try {
-        const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
+        const endpoint = apiUrl(mode === 'register' ? '/api/auth/register' : '/api/auth/login');
         const payload = mode === 'register'
           ? { username, password, name: displayName, userData: collectUserData() }
           : { username, password };
