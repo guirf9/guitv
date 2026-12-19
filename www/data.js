@@ -250,5 +250,50 @@ const CHANNELS = [
       { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://6e52fb8b.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c1BvcnR1Z3Vlc19ITFM/playlist.m3u8' },
       { label: 'Opção 2 (Backup)', type: 'hls', url: 'https://jmp2.uk/plu-619e6614c9d9650007a2b171.m3u8' }
     ]
+  },
+  {
+    id: 'rtp1',
+    epgId: 'RTP.1.HD.pt',
+    short: 'RTP 1',
+    name: 'RTP 1',
+    category: 'general',
+    color: '#2563eb',
+    options: [
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://streaming-live.rtp.pt/liverepeater/smil:rtp1HD.smil/playlist.m3u8' }
+    ]
+  },
+  {
+    id: 'rtp2',
+    epgId: 'RTP.2.HD.pt',
+    short: 'RTP 2',
+    name: 'RTP 2',
+    category: 'general',
+    color: '#ca8a04',
+    options: [
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://streaming-live.rtp.pt/liverepeater/rtp2HD.smil/playlist.m3u8' }
+    ]
+  },
+  {
+    id: 'rtp3',
+    epgId: 'RTP.Notícias.HD.pt',
+    short: 'RTP 3',
+    name: 'RTP 3 / Notícias',
+    category: 'general',
+    color: '#0ea5e9',
+    options: [
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://streaming-live.rtp.pt/livetvhlsDVR/rtpnHDdvr.smil/playlist.m3u8?DVR=' },
+      { label: 'Opção 2 (Backup)', type: 'hls', url: 'https://streaming-live.rtp.pt/liverepeater/smil:rtpnHD.smil/playlist.m3u8' }
+    ]
+  },
+  {
+    id: 'sic',
+    epgId: 'SIC.HD.pt',
+    short: 'SIC',
+    name: 'SIC',
+    category: 'general',
+    color: '#e11d48',
+    options: [
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://production-fast-sic.content.okast.tv/fa2e8c4385712f9aa54bbe52b1bd9b6b/channels/d9070446-8448-455e-8075-773b1ba12562/fc831b20-f252-4e7d-8cc5-2d05f4d43c1c/media_.m3u8' }
+    ]
   }
 ];
