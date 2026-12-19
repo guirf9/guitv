@@ -177,7 +177,8 @@ const CHANNELS = [
     color: '#1d4ed8',
     options: [
       { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://pull-live-156-1.global.ssl.fastly.net/pc5865dc25400thmb-ea6bf03b14fa318f7133/smil:pc1-jhrgyuoqe5865db-68tkgb14fa318f7133f03.smil/playlist.m3u8' },
-      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/portocanal' }
+      { label: 'Opção 2', type: 'iframe', url: 'https://v2.rdembed.sbs/portocanal' },
+      { label: 'Opção 3 (Direto 2)', type: 'hls', url: 'https://pull-live-156-1.global.ssl.fastly.net/pc5865dc25400thmb-ea6bf03b14fa318f7133/pc1-jhrgyuoqe5865db-68tkgb14fa318f7133f03.smil/playlist.m3u8' }
     ]
   },
   {
@@ -224,7 +225,8 @@ const CHANNELS = [
     category: 'sports',
     color: '#0f766e',
     options: [
-      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://e3be9ac5.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYnJfRklGQVBsdXNQb3J0dWd1ZXNlX0hMUw/playlist.m3u8' }
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://e3be9ac5.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYnJfRklGQVBsdXNQb3J0dWd1ZXNlX0hMUw/playlist.m3u8' },
+      { label: 'Opção 2 (Rakuten)', type: 'hls', url: 'https://f7ccf7fc.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLXB0X0ZJRkFQbHVzUG9ydHVndWVzZV9ITFM/playlist.m3u8' }
     ]
   },
   {
