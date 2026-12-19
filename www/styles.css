@@ -2597,3 +2597,209 @@ button, a, select, input {
     display: none;
   }
 }
+
+/* =========================================================
+   Team Page (Flashscore Style)
+   ========================================================= */
+
+.fs-team-link {
+  cursor: pointer;
+  transition: color 0.15s, opacity 0.15s;
+}
+
+.fs-team-link:hover {
+  color: #38bdf8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.team-view {
+  padding-top: 22px;
+  padding-bottom: 56px;
+}
+
+.team-top-bar {
+  margin-bottom: 14px;
+}
+
+.team-hero-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.005)), var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-lg);
+}
+
+.team-hero-accent {
+  height: 5px;
+  width: 100%;
+}
+
+.team-hero-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+}
+
+.team-hero-logo {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+.team-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.team-hero-league {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.team-hero-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.team-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.team-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.team-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.team-tabs .filter-pill {
+  flex-shrink: 0;
+}
+
+.team-outcome-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.team-roster-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.team-roster-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.team-roster-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.team-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.team-player-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.team-player-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  display: grid;
+  place-items: center;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.team-player-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.team-player-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-player-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 768px) {
+  .team-view {
+    padding-top: 14px;
+    padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .team-hero-main {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .team-hero-logo {
+    width: 52px;
+    height: 52px;
+  }
+
+  .team-hero-name {
+    font-size: 1.2rem;
+  }
+
+  .team-roster-grid {
+    grid-template-columns: 1fr;
+  }
+}

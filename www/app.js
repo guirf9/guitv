@@ -29,6 +29,9 @@
     optionHealth: new Map(),
     lastHealthCheckAt: new Map(),
     showOfflineOptions: false,
+    teamReturnView: 'scores',
+    activeTeam: null,
+    activeTeamTab: 'upcoming',
     scoresStatus: 'all',
     scoresDate: new Date().toISOString().slice(0, 10),
     scoresSearch: '',
@@ -95,6 +98,11 @@
   const matchModalScoreboard = document.getElementById('matchModalScoreboard');
   const matchModalTabs = document.getElementById('matchModalTabs');
   const matchModalBody = document.getElementById('matchModalBody');
+  const teamView = document.getElementById('team-view');
+  const teamBackBtn = document.getElementById('teamBackBtn');
+  const teamHeroCard = document.getElementById('teamHeroCard');
+  const teamTabs = document.getElementById('teamTabs');
+  const teamBody = document.getElementById('teamBody');
   const guideGrid = document.getElementById('guideGrid');
   const homeFavoritesSection = document.getElementById('homeFavoritesSection');
   const homeFavoritesGrid = document.getElementById('homeFavoritesGrid');
@@ -197,6 +205,7 @@
     playerView.classList.toggle('hidden', view !== 'player');
     guideView.classList.toggle('hidden', view !== 'guide');
     scoresView.classList.toggle('hidden', view !== 'scores');
+    if (teamView) teamView.classList.toggle('hidden', view !== 'team');
     if (view === 'home') renderHome();
     if (view === 'guide') renderGuide();
     if (view === 'scores') loadScores(scoresLeagueSelect.value);
@@ -728,6 +737,7 @@
         const rows = (entries || []).map((entry, idx) => {
           const stats = entry.stats || [];
           return {
+            id: entry.team?.id || '',
             pos: Number(getStat(stats, ['rank', 'playoffSeed'])) || idx + 1,
             rankChange: Number(getStat(stats, ['rankChange'])) || 0,
             name: entry.team?.displayName || entry.athlete?.displayName || entry.team?.name || '-',
@@ -811,7 +821,7 @@
               <tr class="${isHl ? 'is-highlighted' : ''}">
                 <td ${zoneStyle} ${zoneTitle}><strong>${r.pos}</strong></td>
                 <td>
-                  <div class="standings-club">
+                  <div class="standings-club ${r.id ? 'fs-team-link' : ''}" ${r.id ? `data-team-id="${r.id}" data-team-path="${sportPath}"` : ''}>
                     ${r.logo ? `<img src="${r.logo}" alt="" loading="lazy" />` : ''}
                     <span>${r.name}</span>
                   </div>
@@ -1351,6 +1361,7 @@
         clock: ev.status?.displayClock || '',
         venue: comp.venue?.fullName || '',
         home: {
+          id: home.team?.id || '',
           name: home.team?.shortDisplayName || home.team?.displayName || '-',
           logo: home.team?.logo || '',
           score: home.score ?? '',
@@ -1358,6 +1369,7 @@
           form: home.form || ''
         },
         away: {
+          id: away.team?.id || '',
           name: away.team?.shortDisplayName || away.team?.displayName || '-',
           logo: away.team?.logo || '',
           score: away.score ?? '',
@@ -1435,14 +1447,14 @@
               <div class="fs-match-time">${timeLabel}</div>
               <div class="fs-match-teams">
                 <div class="fs-team-line ${ev.home.winner ? 'winner' : ''}">
-                  <div class="fs-team-info">
+                  <div class="fs-team-info ${ev.home.id ? 'fs-team-link' : ''}" ${ev.home.id ? `data-team-id="${ev.home.id}" data-team-path="${ev.path}"` : ''}>
                     ${ev.home.logo ? `<img src="${ev.home.logo}" alt="" loading="lazy" />` : ''}
                     <span>${ev.home.name}</span>
                   </div>
                   <span class="fs-team-score ${isLive ? 'live' : ''}">${isPre ? '-' : ev.home.score}</span>
                 </div>
                 <div class="fs-team-line ${ev.away.winner ? 'winner' : ''}">
-                  <div class="fs-team-info">
+                  <div class="fs-team-info ${ev.away.id ? 'fs-team-link' : ''}" ${ev.away.id ? `data-team-id="${ev.away.id}" data-team-path="${ev.path}"` : ''}>
                     ${ev.away.logo ? `<img src="${ev.away.logo}" alt="" loading="lazy" />` : ''}
                     <span>${ev.away.name}</span>
                   </div>
@@ -1783,7 +1795,7 @@
         : '';
       matchModalLeague.textContent = `${m.leagueName} • ${m.date ? new Date(m.date).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}`;
       matchModalScoreboard.innerHTML = `
-        <div class="fs-modal-team">
+        <div class="fs-modal-team ${m.home.id ? 'fs-team-link' : ''}" ${m.home.id ? `data-team-id="${m.home.id}" data-team-path="${m.path}"` : ''}>
           ${m.home.logo ? `<img src="${m.home.logo}" alt="" />` : ''}
           <span>${m.home.name}</span>
         </div>
@@ -1792,7 +1804,7 @@
           <div class="fs-modal-status ${isLive ? 'live' : ''}">${isLive ? `🔴 ${m.detail || 'AO VIVO'}` : m.detail}</div>
           ${liveCh ? `<button type="button" class="fs-modal-watch-btn" id="modalWatchChannelBtn" data-ch-id="${liveCh.id}">${watchBtnLabel}</button>` : ''}
         </div>
-        <div class="fs-modal-team">
+        <div class="fs-modal-team ${m.away.id ? 'fs-team-link' : ''}" ${m.away.id ? `data-team-id="${m.away.id}" data-team-path="${m.path}"` : ''}>
           ${m.away.logo ? `<img src="${m.away.logo}" alt="" />` : ''}
           <span>${m.away.name}</span>
         </div>`;
@@ -1830,6 +1842,13 @@
       e.stopPropagation();
       openChannelInPlayer(watchBtn.dataset.watchCh);
       switchView('player');
+      return;
+    }
+
+    const teamLink = e.target.closest('.fs-team-link');
+    if (teamLink && teamLink.dataset.teamId) {
+      e.stopPropagation();
+      openTeamPage(teamLink.dataset.teamPath, teamLink.dataset.teamId);
       return;
     }
 
@@ -1920,6 +1939,259 @@
       matchModalTabs.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       renderMatchModalTab(btn.dataset.tab);
+    });
+  }
+
+  // Team Page (Futuros Eventos, Resultados Anteriores, Constituição, Classificação)
+  async function fetchTeamPageData(sportPath, teamId) {
+    try {
+      const res = await fetch(`/api/scores?path=${encodeURIComponent(sportPath)}&team=${encodeURIComponent(teamId)}`);
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) return await res.json();
+    } catch {}
+
+    const base = `https://site.web.api.espn.com/apis/site/v2/sports/${sportPath}/teams/${teamId}`;
+    const [infoRes, pastRes, futRes, rosRes] = await Promise.all([
+      fetch(base),
+      fetch(`${base}/schedule`),
+      fetch(`${base}/schedule?fixture=true`),
+      fetch(`${base}/roster`)
+    ]);
+    if (!infoRes.ok) throw new Error(`Team HTTP ${infoRes.status}`);
+    const [infoJson, pastJson, futJson, rosJson] = await Promise.all([
+      infoRes.json(),
+      pastRes.ok ? pastRes.json() : Promise.resolve({ events: [] }),
+      futRes.ok ? futRes.json() : Promise.resolve({ events: [] }),
+      rosRes.ok ? rosRes.json() : Promise.resolve({ athletes: [] })
+    ]);
+    const mapSched = (ev) => {
+      const comp = ev.competitions?.[0] || {};
+      const cs = comp.competitors || [];
+      const home = cs.find((c) => c.homeAway === 'home') || cs[0] || {};
+      const away = cs.find((c) => c.homeAway === 'away') || cs[1] || {};
+      const st = comp.status?.type || {};
+      const me = cs.find((c) => String(c.team?.id) === String(teamId)) || {};
+      const opp = cs.find((c) => String(c.team?.id) !== String(teamId)) || {};
+      let outcome = '';
+      if (st.state === 'post') outcome = me.winner ? 'W' : opp.winner ? 'L' : 'D';
+      return {
+        id: ev.id,
+        path: sportPath,
+        date: ev.date || comp.date || '',
+        leagueName: comp.league?.name || ev.season?.displayName || sportPath,
+        state: st.state || 'pre',
+        detail: st.shortDetail || st.description || '',
+        outcome,
+        home: { id: home.team?.id || '', name: home.team?.shortDisplayName || home.team?.displayName || '-', logo: home.team?.logo || home.team?.logos?.[0]?.href || '', score: home.score?.displayValue ?? home.score ?? '', winner: Boolean(home.winner) },
+        away: { id: away.team?.id || '', name: away.team?.shortDisplayName || away.team?.displayName || '-', logo: away.team?.logo || away.team?.logos?.[0]?.href || '', score: away.score?.displayValue ?? away.score ?? '', winner: Boolean(away.winner) }
+      };
+    };
+    let rawAthletes = rosJson.athletes || [];
+    if (rawAthletes.length && Array.isArray(rawAthletes[0]?.items)) rawAthletes = rawAthletes.flatMap((g) => g.items || []);
+    const t = infoJson.team || {};
+    return {
+      id: t.id || teamId,
+      path: sportPath,
+      name: t.displayName || t.name || '-',
+      shortName: t.shortDisplayName || t.abbreviation || '',
+      logo: t.logos?.[0]?.href || '',
+      color: t.color ? `#${t.color}` : '#0284c7',
+      record: t.record?.items?.[0]?.summary || '',
+      standingSummary: t.standingSummary || '',
+      leagueName: t.defaultLeague?.name || sportPath,
+      upcoming: (futJson.events || []).map(mapSched),
+      results: (pastJson.events || []).map(mapSched).reverse(),
+      roster: rawAthletes.map((a) => ({
+        name: a.displayName || a.fullName || '-',
+        jersey: a.jersey || '-',
+        position: a.position?.displayName || a.position?.abbreviation || 'Outro',
+        posAbbr: a.position?.abbreviation || '-',
+        age: a.age || '',
+        country: a.citizenship || a.flag?.alt || ''
+      }))
+    };
+  }
+
+  function renderTeamMatchesHTML(list, isUpcoming) {
+    if (!list.length) {
+      return `<div class="empty-state">${isUpcoming ? 'Sem próximos jogos agendados.' : 'Sem resultados anteriores registados.'}</div>`;
+    }
+    return `<div class="fs-league-group"><div class="fs-matches-list">${list
+      .map((ev) => {
+        const dt = ev.date ? new Date(ev.date) : null;
+        const dateStr = dt ? dt.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' }) : '';
+        const timeStr = dt ? formatTime(dt.getTime()) : '';
+        const badge = ev.outcome
+          ? `<span class="fs-form-pill ${ev.outcome === 'W' ? 'win' : ev.outcome === 'L' ? 'loss' : 'draw'}">${ev.outcome === 'W' ? 'V' : ev.outcome === 'L' ? 'D' : 'E'}</span>`
+          : '';
+        const tvMatch = isUpcoming ? findLiveChannelForMatch(ev.home.name, ev.away.name, ev.date, 'pre') : null;
+        return `
+      <div class="fs-match-row" data-event-id="${ev.id}" data-path="${ev.path}">
+        <div class="team-outcome-cell">${badge || `<span class="fs-time">${dateStr}</span>`}</div>
+        <div class="fs-match-time">
+          <span class="fs-time">${isUpcoming ? `${dateStr} • ${timeStr}` : dateStr}</span>
+        </div>
+        <div class="fs-match-teams">
+          <div class="fs-team-line ${ev.home.winner ? 'winner' : ''}">
+            <div class="fs-team-info ${ev.home.id ? 'fs-team-link' : ''}" ${ev.home.id ? `data-team-id="${ev.home.id}" data-team-path="${ev.path}"` : ''}>
+              ${ev.home.logo ? `<img src="${ev.home.logo}" alt="" loading="lazy" />` : ''}
+              <span>${ev.home.name}</span>
+            </div>
+            <span class="fs-team-score">${isUpcoming ? '-' : ev.home.score}</span>
+          </div>
+          <div class="fs-team-line ${ev.away.winner ? 'winner' : ''}">
+            <div class="fs-team-info ${ev.away.id ? 'fs-team-link' : ''}" ${ev.away.id ? `data-team-id="${ev.away.id}" data-team-path="${ev.path}"` : ''}>
+              ${ev.away.logo ? `<img src="${ev.away.logo}" alt="" loading="lazy" />` : ''}
+              <span>${ev.away.name}</span>
+            </div>
+            <span class="fs-team-score">${isUpcoming ? '-' : ev.away.score}</span>
+          </div>
+        </div>
+        <div class="fs-match-actions">
+          ${tvMatch ? `<button type="button" class="fs-tv-badge" data-watch-ch="${tvMatch.channel.id}">📺 ${tvMatch.channel.short}</button>` : ''}
+          <span class="fs-detail-arrow">›</span>
+        </div>
+      </div>`;
+      })
+      .join('')}</div></div>`;
+  }
+
+  async function renderTeamTab(tab) {
+    const t = state.activeTeam;
+    if (!t) return;
+    state.activeTeamTab = tab;
+    if (tab === 'upcoming') {
+      teamBody.innerHTML = renderTeamMatchesHTML(t.upcoming || [], true);
+    } else if (tab === 'results') {
+      teamBody.innerHTML = renderTeamMatchesHTML(t.results || [], false);
+    } else if (tab === 'roster') {
+      if (!t.roster?.length) {
+        teamBody.innerHTML = '<div class="empty-state">Constituição do plantel indisponível para esta equipa.</div>';
+        return;
+      }
+      const byPos = new Map();
+      t.roster.forEach((p) => {
+        const key = p.position || 'Plantel';
+        if (!byPos.has(key)) byPos.set(key, []);
+        byPos.get(key).push(p);
+      });
+      teamBody.innerHTML = `<div class="team-roster-groups">${Array.from(byPos.entries())
+        .map(
+          ([pos, players]) => `
+        <div class="team-roster-card">
+          <h3 class="team-roster-title">${pos} <span class="count-pill">${players.length}</span></h3>
+          <div class="team-roster-grid">${players
+            .map(
+              (p) => `
+            <div class="team-player-card">
+              <span class="team-player-num">${p.jersey}</span>
+              <div class="team-player-meta">
+                <span class="team-player-name">${p.name}</span>
+                <span class="team-player-sub">${[p.country, p.age ? `${p.age} anos` : ''].filter(Boolean).join(' • ') || p.posAbbr}</span>
+              </div>
+            </div>`
+            )
+            .join('')}</div>
+        </div>`
+        )
+        .join('')}</div>`;
+    } else if (tab === 'standings') {
+      teamBody.innerHTML = '<div class="empty-state">A carregar classificação...</div>';
+      try {
+        const stData = await fetchStandingsData(t.path);
+        teamBody.innerHTML = renderStandingsHTML(stData, t.path, [t.name, t.shortName]);
+      } catch (err) {
+        teamBody.innerHTML = `<div class="empty-state">${err.message}</div>`;
+      }
+    }
+  }
+
+  async function openTeamPage(sportPath, teamId) {
+    if (!teamId) return;
+    if (state.view !== 'team') state.teamReturnView = state.view;
+    switchView('team');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    teamHeroCard.innerHTML = '<div class="empty-state">A carregar página da equipa...</div>';
+    teamBody.innerHTML = '';
+    teamTabs.querySelectorAll('.filter-pill').forEach((b, i) => b.classList.toggle('active', i === 0));
+
+    try {
+      const t = await fetchTeamPageData(sportPath, teamId);
+      state.activeTeam = t;
+      teamHeroCard.innerHTML = `
+        <div class="team-hero-accent" style="background:${t.color}"></div>
+        <div class="team-hero-main">
+          ${t.logo ? `<img src="${t.logo}" alt="${t.name}" class="team-hero-logo" />` : ''}
+          <div class="team-hero-info">
+            <span class="team-hero-league">${t.leagueName}</span>
+            <h1 class="team-hero-name">${t.name}</h1>
+            <div class="team-hero-meta">
+              ${t.standingSummary ? `<span class="standings-badge">${t.standingSummary}</span>` : ''}
+              ${t.record ? `<span class="count-pill">Registo: ${t.record}</span>` : ''}
+            </div>
+          </div>
+        </div>`;
+      await renderTeamTab('upcoming');
+    } catch (err) {
+      teamHeroCard.innerHTML = `<div class="empty-state">Erro ao carregar equipa: ${err.message}</div>`;
+    }
+  }
+
+  if (teamBackBtn) {
+    teamBackBtn.addEventListener('click', () => switchView(state.teamReturnView || 'scores'));
+  }
+  if (teamTabs) {
+    teamTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-pill');
+      if (!btn) return;
+      teamTabs.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTeamTab(btn.dataset.teamTab);
+    });
+  }
+  if (teamBody) {
+    teamBody.addEventListener('click', (e) => {
+      const watchBtn = e.target.closest('.fs-tv-badge');
+      if (watchBtn) {
+        e.stopPropagation();
+        openChannelInPlayer(watchBtn.dataset.watchCh);
+        switchView('player');
+        return;
+      }
+      const teamLink = e.target.closest('.fs-team-link');
+      if (teamLink && teamLink.dataset.teamId) {
+        e.stopPropagation();
+        openTeamPage(teamLink.dataset.teamPath, teamLink.dataset.teamId);
+        return;
+      }
+      const row = e.target.closest('.fs-match-row');
+      if (row) openMatchModal(row.dataset.path, row.dataset.eventId);
+    });
+  }
+  if (standingsBody) {
+    standingsBody.addEventListener('click', (e) => {
+      const teamLink = e.target.closest('.fs-team-link');
+      if (teamLink && teamLink.dataset.teamId) {
+        openTeamPage(teamLink.dataset.teamPath, teamLink.dataset.teamId);
+      }
+    });
+  }
+  if (matchModalScoreboard) {
+    matchModalScoreboard.addEventListener('click', (e) => {
+      const teamLink = e.target.closest('.fs-team-link');
+      if (teamLink && teamLink.dataset.teamId) {
+        matchModal.classList.add('hidden');
+        openTeamPage(teamLink.dataset.teamPath, teamLink.dataset.teamId);
+      }
+    });
+  }
+  if (matchModalBody) {
+    matchModalBody.addEventListener('click', (e) => {
+      const teamLink = e.target.closest('.fs-team-link');
+      if (teamLink && teamLink.dataset.teamId) {
+        matchModal.classList.add('hidden');
+        openTeamPage(teamLink.dataset.teamPath, teamLink.dataset.teamId);
+      }
     });
   }
 

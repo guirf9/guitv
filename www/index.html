@@ -334,6 +334,21 @@
     <div class="scores-list-container" id="scoresGrid"></div>
   </section>
 
+  <!-- Team Page View (Flashscore Style) -->
+  <section class="container team-view hidden" id="team-view">
+    <div class="team-top-bar">
+      <button type="button" class="btn-ghost btn-sm" id="teamBackBtn">← Voltar</button>
+    </div>
+    <div class="team-hero-card" id="teamHeroCard"></div>
+    <div class="team-tabs" id="teamTabs">
+      <button class="filter-pill active" data-team-tab="upcoming">Próximos Jogos</button>
+      <button class="filter-pill" data-team-tab="results">Resultados Anteriores</button>
+      <button class="filter-pill" data-team-tab="roster">Constituição</button>
+      <button class="filter-pill" data-team-tab="standings">Classificação</button>
+    </div>
+    <div class="team-body" id="teamBody"></div>
+  </section>
+
   <!-- Match Detail Modal (Flashscore Style) -->
   <div class="fs-modal-backdrop hidden" id="matchModal" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle">
     <div class="fs-modal-card">
