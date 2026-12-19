@@ -1100,7 +1100,7 @@
   if (zappingBar) {
     zappingBar.addEventListener('click', (e) => {
       const btn = e.target.closest('.zapping-chip');
-      if (btn) selectChannel(btn.dataset.zapCh);
+      if (btn) openChannelInPlayer(btn.dataset.zapCh);
     });
   }
 
@@ -1687,7 +1687,8 @@
       if (modalWatchBtn) {
         modalWatchBtn.addEventListener('click', () => {
           matchModal.classList.add('hidden');
-          selectChannel(modalWatchBtn.dataset.chId);
+          openChannelInPlayer(modalWatchBtn.dataset.chId);
+          switchView('player');
         });
       }
       await renderMatchModalTab('summary');
@@ -1714,7 +1715,8 @@
     const watchBtn = e.target.closest('.fs-watch-btn, .fs-tv-badge');
     if (watchBtn) {
       e.stopPropagation();
-      selectChannel(watchBtn.dataset.watchCh);
+      openChannelInPlayer(watchBtn.dataset.watchCh);
+      switchView('player');
       return;
     }
 
