@@ -5,6 +5,29 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 
+// Load local .env file if present (for localhost Supabase credentials)
+(function loadLocalEnv() {
+  const envPath = path.join(__dirname, '.env');
+  if (!fs.existsSync(envPath)) return;
+  try {
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eqIdx = line.indexOf('=');
+      if (eqIdx <= 0) continue;
+      const key = line.slice(0, eqIdx).trim();
+      let val = line.slice(eqIdx + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (key && !process.env[key]) {
+        process.env[key] = val;
+      }
+    }
+  } catch (_) {}
+})();
+
 const USERS_FILE = path.join(__dirname, '.users.json');
 const AUTH_SECRET = process.env.GUITV_AUTH_SECRET || crypto.createHash('sha256').update(__dirname + '-guitv-secret').digest('hex');
 
