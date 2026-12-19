@@ -165,6 +165,7 @@
         state.epgLoading = false;
         updatePlayerSubtitle();
         renderHome();
+        renderChannels();
         renderZappingBar();
         if (state.view === 'guide') renderGuide();
         if (state.view === 'scores' && state.scoresEvents.length) renderScoresList();
@@ -230,9 +231,21 @@
       });
     }
 
-    homeQuickChannels.innerHTML = CHANNELS.map(
-      (ch) => `<button class="quick-chip" data-ch="${ch.id}">${ch.name}</button>`
-    ).join('');
+    const sportsCh = CHANNELS.filter((c) => c.category === 'sports');
+    const generalCh = CHANNELS.filter((c) => c.category !== 'sports');
+    const chipHtml = (ch) =>
+      `<button class="quick-chip" data-ch="${ch.id}"><span class="quick-chip-dot" style="background:${ch.color}"></span>${ch.name}</button>`;
+
+    homeQuickChannels.innerHTML = `
+      <div class="home-ch-group">
+        <span class="home-ch-label">⚽ Desporto</span>
+        <div class="home-ch-row">${sportsCh.map(chipHtml).join('')}</div>
+      </div>
+      <div class="home-ch-group">
+        <span class="home-ch-label">📺 Generalistas &amp; Notícias</span>
+        <div class="home-ch-row">${generalCh.map(chipHtml).join('')}</div>
+      </div>
+    `;
 
     homeQuickChannels.querySelectorAll('[data-ch]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -455,11 +468,7 @@
     const q = state.search.trim().toLowerCase();
     const filtered = CHANNELS.filter(
       (ch) => !q || ch.name.toLowerCase().includes(q) || ch.short.toLowerCase().includes(q)
-    ).sort((a, b) => {
-      const aFav = state.favorites.includes(a.id) ? 0 : 1;
-      const bFav = state.favorites.includes(b.id) ? 0 : 1;
-      return aFav - bFav;
-    });
+    );
 
     channelCountPill.textContent = `${filtered.length} ${filtered.length === 1 ? 'canal' : 'canais'}`;
 
@@ -468,25 +477,38 @@
       return;
     }
 
-    channelsList.innerHTML = filtered
-      .map((ch) => {
-        const isFav = state.favorites.includes(ch.id);
-        return `
+    const renderRow = (ch) => {
+      const isFav = state.favorites.includes(ch.id);
+      const { current } = getChannelGuide(ch);
+      const nowTxt = current?.title ? current.title : `${ch.options.length} ${ch.options.length === 1 ? 'opção' : 'opções'}`;
+      return `
       <div class="channel-row">
         <button class="channel-item ${ch.id === state.channelId ? 'active' : ''}" data-id="${ch.id}">
           <span class="channel-item-left">
             <span class="channel-badge" style="background:${ch.color}">${ch.short}</span>
-            <span class="channel-name">${ch.name}</span>
+            <span class="channel-text-col">
+              <span class="channel-name">${ch.name}</span>
+              <span class="channel-now-sub">${nowTxt}</span>
+            </span>
           </span>
-          <span class="channel-options-count">${ch.options.length} ${ch.options.length === 1 ? 'opção' : 'opções'}</span>
+          <span class="channel-options-count">${ch.options.length}</span>
         </button>
         <button class="fav-btn ${isFav ? 'active' : ''}" data-fav="${ch.id}" title="${isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}">
           ${isFav ? '★' : '☆'}
         </button>
-      </div>
-    `;
-      })
-      .join('');
+      </div>`;
+    };
+
+    const favList = filtered.filter((ch) => state.favorites.includes(ch.id));
+    const sportsList = filtered.filter((ch) => !state.favorites.includes(ch.id) && ch.category === 'sports');
+    const generalList = filtered.filter((ch) => !state.favorites.includes(ch.id) && ch.category !== 'sports');
+
+    const sections = [];
+    if (favList.length) sections.push(`<div class="channel-group-title">⭐ Favoritos</div>${favList.map(renderRow).join('')}`);
+    if (sportsList.length) sections.push(`<div class="channel-group-title">⚽ Desporto</div>${sportsList.map(renderRow).join('')}`);
+    if (generalList.length) sections.push(`<div class="channel-group-title">📺 Generalistas &amp; Notícias</div>${generalList.map(renderRow).join('')}`);
+
+    channelsList.innerHTML = sections.join('');
 
     channelsList.querySelectorAll('.channel-item').forEach((btn) => {
       btn.addEventListener('click', () => {
