@@ -31,6 +31,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Network-first for API and app files so updates are always fresh
   event.respondWith(
     fetch(req)
       .then((res) => {

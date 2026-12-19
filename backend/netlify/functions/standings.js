@@ -34,19 +34,30 @@ function mapStandingsEntries(entries, sportPath) {
     const isRacing = sportPath.startsWith('racing/');
 
     return {
+      id: entry.team?.id || '',
       pos: Number(getStat(stats, ['rank', 'playoffSeed'])) || idx + 1,
+      rankChange: Number(getStat(stats, ['rankChange'])) || 0,
       name: entry.team?.displayName || entry.athlete?.displayName || entry.team?.name || '-',
+      shortName: entry.team?.shortDisplayName || entry.team?.abbreviation || '',
       logo: entry.team?.logos?.[0]?.href || entry.athlete?.flag?.href || '',
       played: isSoccer ? getStat(stats, ['gamesPlayed']) : isRacing ? getStat(stats, ['starts', 'wins']) : getStat(stats, ['gamesPlayed', 'wins']),
       wins: getStat(stats, ['wins']),
       draws: isSoccer ? getStat(stats, ['ties']) : '-',
       losses: getStat(stats, ['losses']),
+      gf: isSoccer ? getStat(stats, ['pointsFor']) : '-',
+      ga: isSoccer ? getStat(stats, ['pointsAgainst']) : '-',
       gd: isSoccer ? getStat(stats, ['pointDifferential']) : getStat(stats, ['differential', 'winPercent']),
       pts: isSoccer
         ? getStat(stats, ['points'])
         : isRacing
           ? getStat(stats, ['championshipPts', 'points'])
-          : getStat(stats, ['winPercent', 'points'])
+          : getStat(stats, ['winPercent', 'points']),
+      note: entry.note
+        ? {
+            color: entry.note.color || '',
+            description: entry.note.description || ''
+          }
+        : null
     };
   });
 
@@ -60,7 +71,9 @@ exports.handler = async (event) => {
   const cleanPath = ALLOWED_STANDINGS_PATHS.has(normalized) ? normalized : 'soccer/por.1';
 
   try {
-    const res = await fetch(`https://site.api.espn.com/apis/v2/sports/${cleanPath}/standings`);
+    const res = await fetch(`https://site.web.api.espn.com/apis/v2/sports/${cleanPath}/standings`, {
+      headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
+    });
     if (!res.ok) throw new Error(`Standings HTTP ${res.status}`);
     const json = await res.json();
 
@@ -92,7 +105,7 @@ exports.handler = async (event) => {
       statusCode: 200,
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=600'
+        'Cache-Control': 'public, max-age=300'
       },
       body: JSON.stringify(data)
     };

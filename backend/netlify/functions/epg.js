@@ -14,6 +14,8 @@ const TARGET_EPG_IDS = new Set([
   'DAZN.1.pt',
   'DAZN.2.pt',
   'DAZN.3.pt',
+  'DAZN.4.pt',
+  'DAZN.5.pt',
   'Canal.11.HD.pt',
   'Porto.Canal.HD.pt',
   'RTP.1.HD.pt',
@@ -21,7 +23,10 @@ const TARGET_EPG_IDS = new Set([
   'RTP.Notícias.HD.pt',
   'TVI.HD.pt',
   'TVI.Reality.HD.pt',
-  'V+TVI.pt'
+  'V+TVI.pt',
+  'CNN.Portugal.HD.pt',
+  'Euronews.pt',
+  'SIC.HD.pt'
 ]);
 
 let cache = { fetchedAt: 0, data: null };
