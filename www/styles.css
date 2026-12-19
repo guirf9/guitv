@@ -3220,3 +3220,49 @@ input {
     grid-template-columns: 1fr;
   }
 }
+
+/* Auth Card inside Profile */
+.profile-auth-box {
+  width: 100%;
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-auth-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.profile-auth-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.profile-auth-form input {
+  flex: 1;
+  min-width: 170px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  font-family: inherit;
+}
+
+@media (max-width: 640px) {
+  .profile-auth-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .profile-auth-form input {
+    font-size: 16px;
+  }
+}

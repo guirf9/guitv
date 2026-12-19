@@ -27,6 +27,9 @@
     favTeams: loadJsonStorage('guitv_fav_teams', []),
     profile: loadJsonStorage('guitv_profile', { name: 'O Meu Perfil', bio: '', avatar: '👤', avatarUrl: '', defaultLeague: 'all' }),
     editingProfile: false,
+    authUser: localStorage.getItem('guitv_auth_user') || '',
+    authToken: localStorage.getItem('guitv_auth_token') || '',
+    authMode: 'login',
     alertsEnabled: loadJsonStorage('guitv_score_alerts', false),
     lastFavSnapshot: new Map(),
     lastKeyEventCount: new Map(),
@@ -234,6 +237,7 @@
       showToast('Canal removido dos favoritos');
     }
     localStorage.setItem('guitv_favorites', JSON.stringify(state.favorites));
+    syncAccountData();
     renderChannels();
     if (state.view === 'home') renderHome();
   }
@@ -1304,6 +1308,7 @@
       showToast(`★ ${team.name} adicionada aos favoritos! Vais receber alertas de golo e eventos.`);
     }
     localStorage.setItem('guitv_fav_teams', JSON.stringify(state.favTeams));
+    syncAccountData();
   }
 
   function sendMatchNotification(title, body) {
@@ -2410,15 +2415,175 @@
     });
   }
 
+  async function sha256Hex(str) {
+    if (window.crypto?.subtle) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return str;
+  }
+
+  function collectUserData() {
+    return {
+      profile: state.profile,
+      favTeams: state.favTeams,
+      favMatches: state.favMatches,
+      favorites: state.favorites,
+      reminders: state.reminders
+    };
+  }
+
+  function applyUserData(ud) {
+    if (!ud || typeof ud !== 'object') return;
+    if (ud.profile) {
+      state.profile = ud.profile;
+      localStorage.setItem('guitv_profile', JSON.stringify(state.profile));
+    }
+    if (Array.isArray(ud.favTeams)) {
+      state.favTeams = ud.favTeams;
+      localStorage.setItem('guitv_fav_teams', JSON.stringify(state.favTeams));
+    }
+    if (Array.isArray(ud.favMatches)) {
+      state.favMatches = ud.favMatches;
+      localStorage.setItem('guitv_fav_matches', JSON.stringify(state.favMatches));
+    }
+    if (Array.isArray(ud.favorites)) {
+      state.favorites = ud.favorites;
+      localStorage.setItem('guitv_favorites', JSON.stringify(state.favorites));
+    }
+    if (Array.isArray(ud.reminders)) {
+      state.reminders = ud.reminders;
+      localStorage.setItem('guitv_reminders', JSON.stringify(state.reminders));
+    }
+    if (scoresLeagueSelect && state.profile?.defaultLeague && Array.from(scoresLeagueSelect.options).some((o) => o.value === state.profile.defaultLeague)) {
+      scoresLeagueSelect.value = state.profile.defaultLeague;
+    }
+    syncProfileNavBtn();
+    renderChannels();
+    renderHome();
+  }
+
+  async function syncAccountData() {
+    if (!state.authUser) return;
+    const userData = collectUserData();
+    const localAccs = loadJsonStorage('guitv_local_accounts', {});
+    if (localAccs[state.authUser]) {
+      localAccs[state.authUser].userData = userData;
+      localStorage.setItem('guitv_local_accounts', JSON.stringify(localAccs));
+    }
+    if (state.authToken && /^https?:$/.test(window.location.protocol)) {
+      try {
+        await fetch('/api/auth/sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${state.authToken}`
+          },
+          body: JSON.stringify({ userData })
+        });
+      } catch {}
+    }
+  }
+
+  async function handleAuthSubmit(mode, usernameRaw, password, displayNameRaw) {
+    const username = usernameRaw.trim().toLowerCase();
+    const displayName = (displayNameRaw || username).trim();
+    if (username.length < 3 || password.length < 4) {
+      showToast('Utilizador (mín. 3 letras) e palavra-passe (mín. 4 caracteres).');
+      return;
+    }
+
+    let handledByServer = false;
+    if (/^https?:$/.test(window.location.protocol)) {
+      try {
+        const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
+        const payload = mode === 'register'
+          ? { username, password, name: displayName, userData: collectUserData() }
+          : { username, password };
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.error || 'Erro na autenticação.');
+            return;
+          }
+          handledByServer = true;
+          state.authUser = data.username;
+          state.authToken = data.token;
+          localStorage.setItem('guitv_auth_user', state.authUser);
+          localStorage.setItem('guitv_auth_token', state.authToken);
+          applyUserData(data.userData);
+          showToast(mode === 'register' ? `Conta @${state.authUser} criada!` : `Bem-vindo de volta, @${state.authUser}!`);
+          renderProfile();
+          return;
+        }
+      } catch {}
+    }
+
+    if (!handledByServer) {
+      const localAccs = loadJsonStorage('guitv_local_accounts', {});
+      const passHash = await sha256Hex(`${username}:${password}`);
+      if (mode === 'register') {
+        if (localAccs[username]) {
+          showToast('Este utilizador já existe neste dispositivo.');
+          return;
+        }
+        const userData = collectUserData();
+        userData.profile = { ...userData.profile, name: displayName || username };
+        localAccs[username] = { passHash, userData };
+        localStorage.setItem('guitv_local_accounts', JSON.stringify(localAccs));
+        state.authUser = username;
+        state.authToken = 'local';
+        localStorage.setItem('guitv_auth_user', username);
+        localStorage.setItem('guitv_auth_token', 'local');
+        applyUserData(userData);
+        showToast(`Conta local @${username} criada!`);
+      } else {
+        const acc = localAccs[username];
+        if (!acc || acc.passHash !== passHash) {
+          showToast('Utilizador ou palavra-passe inválidos.');
+          return;
+        }
+        state.authUser = username;
+        state.authToken = 'local';
+        localStorage.setItem('guitv_auth_user', username);
+        localStorage.setItem('guitv_auth_token', 'local');
+        applyUserData(acc.userData);
+        showToast(`Bem-vindo, @${username}!`);
+      }
+      renderProfile();
+    }
+  }
+
+  function logoutAccount() {
+    state.authUser = '';
+    state.authToken = '';
+    state.editingProfile = false;
+    localStorage.removeItem('guitv_auth_user');
+    localStorage.removeItem('guitv_auth_token');
+    syncProfileNavBtn();
+    showToast('Sessão terminada.');
+    renderProfile();
+  }
+
   function syncProfileNavBtn() {
     if (!profileBtn) return;
     const p = state.profile || {};
-    const label = p.name && p.name !== 'O Meu Perfil' ? p.name : 'Perfil';
-    const icon = p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" class="profile-nav-img" />` : `${p.avatar || '👤'} `;
+    const label = state.authUser
+      ? p.name && p.name !== 'O Meu Perfil'
+        ? p.name
+        : `@${state.authUser}`
+      : 'Entrar';
+    const icon = p.avatarUrl ? `<img src="${p.avatarUrl}" alt="" class="profile-nav-img" />` : `${state.authUser ? p.avatar || '👤' : '🔑'} `;
     profileBtn.innerHTML = `${icon}<span>${label}</span>`;
   }
 
-  // Profile View (Equipas Favoritas, Jogos Favoritos, Canais & Lembretes + Edição)
+  // Profile View (Conta, Equipas Favoritas, Jogos Favoritos, Canais & Lembretes + Edição)
   async function renderProfile() {
     if (!profileHero || !profileGrid) return;
     const p = state.profile || {};
@@ -2427,6 +2592,22 @@
       : `<span>${p.avatar || '👤'}</span>`;
 
     const avatarChoices = ['👤', '⚽', '🏆', '🦁', '🦅', '🐉', '🔥', '⚡', '🎮', '📺'];
+
+    const authCardHtml = !state.authUser
+      ? `
+      <div class="profile-auth-box">
+        <div class="profile-auth-tabs">
+          <button type="button" class="filter-pill ${state.authMode === 'login' ? 'active' : ''}" data-auth-mode="login">Iniciar Sessão</button>
+          <button type="button" class="filter-pill ${state.authMode === 'register' ? 'active' : ''}" data-auth-mode="register">Criar Conta</button>
+        </div>
+        <form class="profile-auth-form" id="profileAuthForm">
+          ${state.authMode === 'register' ? '<input type="text" id="authNameInput" placeholder="O teu nome (ex.: Gui)" maxlength="28" required />' : ''}
+          <input type="text" id="authUserInput" placeholder="Utilizador (mín. 3 letras)" minlength="3" maxlength="32" required />
+          <input type="password" id="authPassInput" placeholder="Palavra-passe (mín. 4 caracteres)" minlength="4" required />
+          <button type="submit" class="btn-primary-sm">${state.authMode === 'register' ? 'Registar Conta' : 'Entrar'}</button>
+        </form>
+      </div>`
+      : '';
 
     profileHero.innerHTML = state.editingProfile
       ? `
@@ -2480,7 +2661,7 @@
       <div class="profile-hero-left">
         <div class="profile-avatar">${avatarHtml}</div>
         <div>
-          <h1 class="profile-title">${p.name || 'O Meu Perfil'}</h1>
+          <h1 class="profile-title">${p.name || 'O Meu Perfil'} ${state.authUser ? `<span class="count-pill">@${state.authUser}</span>` : ''}</h1>
           ${p.bio ? `<p class="profile-bio">${p.bio}</p>` : ''}
           <p class="profile-sub">${state.favTeams.length} equipa(s) • ${state.favMatches.length} jogo(s) • ${state.favorites.length} canal(is) favoritos</p>
         </div>
@@ -2491,7 +2672,9 @@
           ${state.alertsEnabled ? '🔔 Alertas ON' : '🔔 Alertas OFF'}
         </button>
         <button type="button" class="btn-ghost btn-sm" id="profileTestSoundBtn">🔊 Testar Som</button>
-      </div>`;
+        ${state.authUser ? '<button type="button" class="btn-ghost btn-sm" id="profileLogoutBtn">Sair</button>' : ''}
+      </div>
+      ${authCardHtml}`;
 
     if (state.editingProfile) {
       const form = document.getElementById('profileEditForm');
@@ -2527,6 +2710,7 @@
         }
         state.editingProfile = false;
         syncProfileNavBtn();
+        syncAccountData();
         showToast('Perfil guardado!');
         renderProfile();
       });
@@ -2534,6 +2718,20 @@
       document.getElementById('profileEditToggleBtn')?.addEventListener('click', () => {
         state.editingProfile = true;
         renderProfile();
+      });
+      document.getElementById('profileLogoutBtn')?.addEventListener('click', logoutAccount);
+      profileHero.querySelectorAll('[data-auth-mode]').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.authMode = b.dataset.authMode;
+          renderProfile();
+        });
+      });
+      document.getElementById('profileAuthForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('authUserInput')?.value || '';
+        const pw = document.getElementById('authPassInput')?.value || '';
+        const nm = document.getElementById('authNameInput')?.value || '';
+        handleAuthSubmit(state.authMode, u, pw, nm);
       });
     }
 
