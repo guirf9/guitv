@@ -215,5 +215,40 @@ const CHANNELS = [
       { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://raw.githubusercontent.com/thomraider12/canaistvpt/main/m3u8s/vmaistvi.m3u8' },
       { label: 'Opção 2 (M3UPT)', type: 'hls', url: 'https://raw.githubusercontent.com/LITUATUI/M3UPT/main/M3U/Vmais_TVI.m3u8' }
     ]
+  },
+  {
+    id: 'fifa-plus',
+    epgId: '',
+    short: 'FIFA+',
+    name: 'FIFA+ Português',
+    category: 'sports',
+    color: '#0f766e',
+    options: [
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://e3be9ac5.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYnJfRklGQVBsdXNQb3J0dWd1ZXNlX0hMUw/playlist.m3u8' }
+    ]
+  },
+  {
+    id: 'cnn-portugal',
+    epgId: 'CNN.Portugal.pt',
+    short: 'CNN PT',
+    name: 'CNN Portugal',
+    category: 'general',
+    color: '#b91c1c',
+    options: [
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://raw.githubusercontent.com/LITUATUI/M3UPT/main/M3U/CNN_Portugal.m3u8' },
+      { label: 'Opção 2 (Backup)', type: 'hls', url: 'https://github.com/thomraider12/canaistvpt/raw/main/m3u8s/cnnpt.m3u8' }
+    ]
+  },
+  {
+    id: 'euronews-pt',
+    epgId: 'Euronews.pt',
+    short: 'EURO',
+    name: 'Euronews PT',
+    category: 'general',
+    color: '#0369a1',
+    options: [
+      { label: 'Opção 1 (Direto)', type: 'hls', url: 'https://6e52fb8b.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c1BvcnR1Z3Vlc19ITFM/playlist.m3u8' },
+      { label: 'Opção 2 (Backup)', type: 'hls', url: 'https://jmp2.uk/plu-619e6614c9d9650007a2b171.m3u8' }
+    ]
   }
 ];
