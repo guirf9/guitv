@@ -37,7 +37,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-button, a, select, input {
+button,
+a,
+select,
+input {
   touch-action: manipulation;
 }
 
@@ -1239,6 +1242,7 @@ button, a, select, input {
     grid-template-columns: 1fr;
     padding: 24px 20px;
   }
+
   .home-two-col {
     grid-template-columns: 1fr;
   }
@@ -2029,9 +2033,17 @@ button, a, select, input {
   color: #fff;
 }
 
-.fs-form-pill.win { background: #16a34a; }
-.fs-form-pill.draw { background: #64748b; }
-.fs-form-pill.loss { background: #dc2626; }
+.fs-form-pill.win {
+  background: #16a34a;
+}
+
+.fs-form-pill.draw {
+  background: #64748b;
+}
+
+.fs-form-pill.loss {
+  background: #dc2626;
+}
 
 .fs-stats-list {
   display: flex;
@@ -2073,8 +2085,13 @@ button, a, select, input {
   background: rgba(255, 255, 255, 0.08);
 }
 
-.fs-stat-bar-home { background: #e11d48; }
-.fs-stat-bar-away { background: #0284c7; }
+.fs-stat-bar-home {
+  background: #e11d48;
+}
+
+.fs-stat-bar-away {
+  background: #0284c7;
+}
 
 .fs-lineups-grid {
   display: grid;
@@ -2126,6 +2143,7 @@ button, a, select, input {
 }
 
 @media (max-width: 768px) {
+
   html,
   body {
     overflow-x: hidden;
@@ -2171,7 +2189,7 @@ button, a, select, input {
     display: none;
   }
 
-  .player-header-actions > * {
+  .player-header-actions>* {
     flex-shrink: 0;
   }
 
@@ -2570,7 +2588,7 @@ button, a, select, input {
   gap: 8px;
 }
 
-.home-ch-group + .home-ch-group {
+.home-ch-group+.home-ch-group {
   margin-top: 10px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
@@ -2835,4 +2853,199 @@ button, a, select, input {
   background: rgba(251, 191, 36, 0.16);
   border-color: #fbbf24;
   color: #fde68a;
+}
+
+/* =========================================================
+   Profile View
+   ========================================================= */
+
+.profile-nav-btn.active {
+  background: var(--accent-red);
+  border-color: var(--accent-red);
+  color: #fff;
+}
+
+.profile-view {
+  padding-top: 24px;
+  padding-bottom: 56px;
+}
+
+.profile-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.14), var(--bg-surface) 60%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-lg);
+}
+
+.profile-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+}
+
+.profile-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.profile-sub {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.profile-hero-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.profile-teams-list,
+.profile-channels-list,
+.profile-games-list,
+.profile-reminders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.profile-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  text-align: left;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.profile-item-logo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.profile-ch-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.profile-ch-text small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-remove-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.profile-remove-btn:hover {
+  color: #fda4af;
+  background: rgba(225, 29, 72, 0.14);
+}
+
+.profile-game-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.84rem;
+}
+
+.profile-game-row.is-live {
+  border-color: rgba(225, 29, 72, 0.4);
+  background: rgba(225, 29, 72, 0.06);
+}
+
+.profile-game-status {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  min-width: 58px;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-game-status.live {
+  color: #fb7185;
+  font-weight: 700;
+}
+
+.profile-game-teams {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 768px) {
+  .profile-view {
+    padding-top: 16px;
+    padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-nav-btn {
+    padding: 6px 9px;
+    font-size: 0.76rem;
+    flex-shrink: 0;
+  }
 }

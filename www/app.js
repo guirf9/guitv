@@ -105,6 +105,10 @@
   const teamHeroCard = document.getElementById('teamHeroCard');
   const teamTabs = document.getElementById('teamTabs');
   const teamBody = document.getElementById('teamBody');
+  const profileBtn = document.getElementById('profileBtn');
+  const profileView = document.getElementById('profileView') || document.getElementById('profile-view');
+  const profileHero = document.getElementById('profileHero');
+  const profileGrid = document.getElementById('profileGrid');
   const guideGrid = document.getElementById('guideGrid');
   const homeFavoritesSection = document.getElementById('homeFavoritesSection');
   const homeFavoritesGrid = document.getElementById('homeFavoritesGrid');
@@ -208,9 +212,12 @@
     guideView.classList.toggle('hidden', view !== 'guide');
     scoresView.classList.toggle('hidden', view !== 'scores');
     if (teamView) teamView.classList.toggle('hidden', view !== 'team');
+    if (profileView) profileView.classList.toggle('hidden', view !== 'profile');
+    if (profileBtn) profileBtn.classList.toggle('active', view === 'profile');
     if (view === 'home') renderHome();
     if (view === 'guide') renderGuide();
     if (view === 'scores') loadScores(scoresLeagueSelect.value);
+    if (view === 'profile') renderProfile();
   }
 
   function toggleFavorite(channelId) {
@@ -2291,6 +2298,204 @@
       if (teamLink && teamLink.dataset.teamId) {
         matchModal.classList.add('hidden');
         openTeamPage(teamLink.dataset.teamPath, teamLink.dataset.teamId);
+      }
+    });
+  }
+
+  // Profile View (Equipas Favoritas, Jogos Favoritos, Canais & Lembretes)
+  async function renderProfile() {
+    if (!profileHero || !profileGrid) return;
+
+    profileHero.innerHTML = `
+      <div class="profile-hero-left">
+        <div class="profile-avatar">👤</div>
+        <div>
+          <h1 class="profile-title">O Meu Perfil</h1>
+          <p class="profile-sub">${state.favTeams.length} equipa(s) • ${state.favMatches.length} jogo(s) • ${state.favorites.length} canal(is) favoritos</p>
+        </div>
+      </div>
+      <div class="profile-hero-actions">
+        <button type="button" class="btn-ghost btn-sm ${state.alertsEnabled ? 'active' : ''}" id="profileAlertsToggleBtn">
+          ${state.alertsEnabled ? '🔔 Alertas ON' : '🔔 Alertas OFF'}
+        </button>
+        <button type="button" class="btn-ghost btn-sm" id="profileTestSoundBtn">🔊 Testar Som</button>
+      </div>`;
+
+    const pAlertsBtn = document.getElementById('profileAlertsToggleBtn');
+    if (pAlertsBtn) {
+      pAlertsBtn.addEventListener('click', async () => {
+        state.alertsEnabled = !state.alertsEnabled;
+        localStorage.setItem('guitv_score_alerts', JSON.stringify(state.alertsEnabled));
+        if (scoresAlertsBtn) {
+          scoresAlertsBtn.classList.toggle('active', state.alertsEnabled);
+          scoresAlertsBtn.textContent = state.alertsEnabled ? '🔔 Alertas ON' : '🔔 Alertas';
+        }
+        if (state.alertsEnabled) {
+          playGoalSound();
+          if ('Notification' in window && Notification.permission === 'default') {
+            try { await Notification.requestPermission(); } catch {}
+          }
+        }
+        renderProfile();
+      });
+    }
+    const pSoundBtn = document.getElementById('profileTestSoundBtn');
+    if (pSoundBtn) {
+      pSoundBtn.addEventListener('click', () => {
+        playGoalSound();
+        showToast('🔊 Som de alerta de golo testado!');
+      });
+    }
+
+    const favTeamsHtml = state.favTeams.length
+      ? `<div class="profile-teams-list">${state.favTeams
+          .map(
+            (t) => `
+          <div class="profile-item-row">
+            <button type="button" class="profile-item-main fs-team-link" data-team-id="${t.id}" data-team-path="${t.path}">
+              ${t.logo ? `<img src="${t.logo}" alt="" class="profile-item-logo" />` : '<span class="profile-item-logo-ph">⚽</span>'}
+              <span>${t.name}</span>
+            </button>
+            <button type="button" class="profile-remove-btn" data-remove-team="${t.id}" title="Remover equipa">✕</button>
+          </div>`
+          )
+          .join('')}</div>`
+      : `<div class="empty-state">Ainda não segues nenhuma equipa.<br><button type="button" class="btn-ghost btn-sm" id="profileGoScoresBtn" style="margin-top:10px">Explorar Equipas nos Resultados</button></div>`;
+
+    const favChannels = state.favorites.map((id) => CHANNELS.find((c) => c.id === id)).filter(Boolean);
+    const favChannelsHtml = favChannels.length
+      ? `<div class="profile-channels-list">${favChannels
+          .map((ch) => {
+            const { current } = getChannelGuide(ch);
+            return `
+          <div class="profile-item-row">
+            <button type="button" class="profile-item-main" data-open-ch="${ch.id}">
+              <span class="channel-badge" style="background:${ch.color}">${ch.short}</span>
+              <span class="profile-ch-text">
+                <strong>${ch.name}</strong>
+                <small>${current?.title || 'Emissão em direto'}</small>
+              </span>
+            </button>
+            <button type="button" class="profile-remove-btn" data-remove-ch="${ch.id}" title="Remover canal">✕</button>
+          </div>`;
+          })
+          .join('')}</div>`
+      : '<div class="empty-state">Sem canais favoritos. Clica na estrela ☆ junto a um canal no Player.</div>';
+
+    // Jogos seguidos (carrega scores de hoje se ainda vazio e houver favoritos)
+    if (!state.scoresEvents.length && (state.favMatches.length || state.favTeams.length)) {
+      try {
+        const todayStr = toEspnDate(new Date().toISOString().slice(0, 10));
+        const paths = new Set([...MAIN_SCORE_LEAGUES.slice(0, 4), ...state.favTeams.map((t) => t.path).filter(Boolean)]);
+        const res = await Promise.allSettled([...paths].map((p) => fetchLeagueScores(p, todayStr)));
+        const evs = [];
+        res.forEach((r) => {
+          if (r.status === 'fulfilled' && Array.isArray(r.value?.events)) evs.push(...r.value.events);
+        });
+        state.scoresEvents = evs;
+      } catch {}
+    }
+
+    const favGames = (state.scoresEvents || []).filter(
+      (ev) => state.favMatches.includes(ev.id) || isFavTeam(ev.home.id) || isFavTeam(ev.away.id)
+    );
+    const favGamesHtml = favGames.length
+      ? `<div class="profile-games-list">${favGames
+          .map((ev) => {
+            const isLive = ev.state === 'in';
+            const isPre = ev.state === 'pre';
+            return `
+          <div class="profile-game-row ${isLive ? 'is-live' : ''}" data-event-id="${ev.id}" data-path="${ev.path}">
+            <span class="profile-game-status ${isLive ? 'live' : ''}">${isLive ? `🔴 ${ev.clock || 'VIVO'}` : isPre ? (ev.date ? formatTime(new Date(ev.date).getTime()) : '-') : ev.detail || 'FIM'}</span>
+            <span class="profile-game-teams">${ev.home.name} <strong>${isPre ? 'vs' : `${ev.home.score} - ${ev.away.score}`}</strong> ${ev.away.name}</span>
+          </div>`;
+          })
+          .join('')}</div>`
+      : `<div class="empty-state">${state.favMatches.length || state.favTeams.length ? 'Sem jogos de hoje para os teus favoritos.' : 'Marca jogos com ☆ nos Resultados para os veres aqui.'}</div>`;
+
+    const remindersHtml = state.reminders.length
+      ? `<div class="profile-reminders-list">${state.reminders
+          .map(
+            (rem) => `
+          <div class="profile-item-row">
+            <div class="profile-item-main">
+              <span class="channel-badge" style="background:#334155">${rem.channelName || 'TV'}</span>
+              <span class="profile-ch-text">
+                <strong>${rem.title}</strong>
+                <small>${rem.startMs ? formatTime(rem.startMs) : ''}</small>
+              </span>
+            </div>
+            <button type="button" class="profile-remove-btn" data-remove-rem="${rem.key}" title="Remover lembrete">✕</button>
+          </div>`
+          )
+          .join('')}</div>`
+      : '<div class="empty-state">Sem lembretes de programação guardados.</div>';
+
+    profileGrid.innerHTML = `
+      <section class="home-panel">
+        <h2 class="home-section-title">★ Equipas Favoritas</h2>
+        ${favTeamsHtml}
+      </section>
+      <section class="home-panel">
+        <h2 class="home-section-title">⚽ Jogos Favoritos (Hoje)</h2>
+        ${favGamesHtml}
+      </section>
+      <section class="home-panel">
+        <h2 class="home-section-title">📺 Canais Favoritos</h2>
+        ${favChannelsHtml}
+      </section>
+      <section class="home-panel">
+        <h2 class="home-section-title">⏰ Lembretes</h2>
+        ${remindersHtml}
+      </section>`;
+  }
+
+  if (profileBtn) {
+    profileBtn.addEventListener('click', () => switchView('profile'));
+  }
+
+  if (profileGrid) {
+    profileGrid.addEventListener('click', (e) => {
+      const goScores = e.target.closest('#profileGoScoresBtn');
+      if (goScores) {
+        switchView('scores');
+        return;
+      }
+      const remTeam = e.target.closest('[data-remove-team]');
+      if (remTeam) {
+        const id = remTeam.dataset.removeTeam;
+        state.favTeams = state.favTeams.filter((t) => String(t.id) !== String(id));
+        localStorage.setItem('guitv_fav_teams', JSON.stringify(state.favTeams));
+        renderProfile();
+        return;
+      }
+      const remCh = e.target.closest('[data-remove-ch]');
+      if (remCh) {
+        toggleFavorite(remCh.dataset.removeCh);
+        renderProfile();
+        return;
+      }
+      const remBtn = e.target.closest('[data-remove-rem]');
+      if (remBtn) {
+        state.reminders = state.reminders.filter((r) => r.key !== remBtn.dataset.removeRem);
+        localStorage.setItem('guitv_reminders', JSON.stringify(state.reminders));
+        renderProfile();
+        return;
+      }
+      const openCh = e.target.closest('[data-open-ch]');
+      if (openCh) {
+        openChannelInPlayer(openCh.dataset.openCh);
+        switchView('player');
+        return;
+      }
+      const teamLink = e.target.closest('.fs-team-link');
+      if (teamLink && teamLink.dataset.teamId) {
+        openTeamPage(teamLink.dataset.teamPath, teamLink.dataset.teamId);
+        return;
+      }
+      const gameRow = e.target.closest('.profile-game-row');
+      if (gameRow) {
+        openMatchModal(gameRow.dataset.path, gameRow.dataset.eventId);
       }
     });
   }
