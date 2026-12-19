@@ -329,7 +329,13 @@
         state.hls = null;
       }
       if (window.Hls && window.Hls.isSupported()) {
-        const hls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
+        const hls = new window.Hls({
+          enableWorker: true,
+          lowLatencyMode: false,
+          startLevel: 1,
+          maxBufferLength: 16,
+          liveSyncDurationCount: 2
+        });
         state.hls = hls;
         hls.loadSource(urlToPlay);
         hls.attachMedia(video);
