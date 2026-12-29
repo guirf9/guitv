@@ -49,6 +49,7 @@
         <button class="main-tab" data-view="player" role="tab" aria-selected="false">Player</button>
         <button class="main-tab" data-view="guide" role="tab" aria-selected="false">Programação</button>
         <button class="main-tab" data-view="scores" role="tab" aria-selected="false">Resultados</button>
+        <button class="main-tab" data-view="movies" role="tab" aria-selected="false">Filmes</button>
       </nav>
 
       <div class="navbar-actions">
@@ -335,6 +336,74 @@
 
     <div class="scores-meta-bar" id="scoresMetaBar"></div>
     <div class="scores-list-container" id="scoresGrid"></div>
+  </section>
+
+  <!-- Movies & Series View (Vidy.st Player) -->
+  <section class="container movies-view hidden" id="movies-view">
+    <div class="movies-header">
+      <div>
+        <h2 class="section-title">🎬 Filmes &amp; Séries</h2>
+        <p class="movies-subtitle">Pesquisa títulos populares e vê diretamente no player integrado Vidy.</p>
+      </div>
+      <div class="movies-mode-tabs" id="moviesModeTabs">
+        <button type="button" class="filter-pill active" data-movies-mode="movie">Filmes</button>
+        <button type="button" class="filter-pill" data-movies-mode="series">Séries</button>
+        <button type="button" class="filter-pill" data-movies-mode="continue">Continuar a Ver</button>
+      </div>
+    </div>
+
+    <div class="movies-toolbar">
+      <form class="movies-search-form" id="moviesSearchForm">
+        <input type="search" id="moviesSearchInput" placeholder="Procurar filme ou série (ex.: Inception, Breaking Bad)..." aria-label="Procurar filme ou série" />
+        <button type="submit" class="btn-primary-sm">Pesquisar</button>
+        <button type="button" class="btn-ghost btn-sm hidden" id="moviesClearSearchBtn">Limpar</button>
+      </form>
+      <select id="moviesGenreSelect" class="league-select" aria-label="Filtrar por género">
+        <option value="all">Todos os géneros</option>
+        <option value="Action">Ação</option>
+        <option value="Adventure">Aventura</option>
+        <option value="Animation">Animação</option>
+        <option value="Comedy">Comédia</option>
+        <option value="Crime">Crime</option>
+        <option value="Drama">Drama</option>
+        <option value="Horror">Terror</option>
+        <option value="Sci-Fi">Ficção Científica</option>
+        <option value="Thriller">Thriller</option>
+      </select>
+    </div>
+
+    <!-- Active Vidy Player Stage -->
+    <div class="movies-player-stage hidden" id="moviesPlayerStage">
+      <div class="movies-player-top">
+        <div class="movies-player-meta">
+          <h3 id="moviesPlayerTitle">A carregar...</h3>
+          <span class="movies-player-info" id="moviesPlayerInfo"></span>
+        </div>
+        <div class="movies-player-actions">
+          <a id="moviesOpenExternalBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-sm">↗ Nova Aba</a>
+          <button type="button" class="btn-ghost btn-sm" id="moviesClosePlayerBtn">✕ Fechar</button>
+        </div>
+      </div>
+
+      <div class="movies-series-controls hidden" id="moviesSeriesControls">
+        <label class="movies-select-label">
+          <span>Temporada</span>
+          <select id="moviesSeasonSelect" class="league-select"></select>
+        </label>
+        <label class="movies-select-label movies-ep-select-wrap">
+          <span>Episódio</span>
+          <select id="moviesEpisodeSelect" class="league-select"></select>
+        </label>
+        <button type="button" class="btn-ghost btn-sm" id="moviesNextEpBtn">⏭ Próximo Episódio</button>
+      </div>
+
+      <div class="movies-player-frame-wrap" id="moviesPlayerFrameWrap"></div>
+      <p class="movies-player-desc" id="moviesPlayerDesc"></p>
+    </div>
+
+    <div class="movies-grid" id="moviesGrid">
+      <div class="scores-loading">A carregar catálogo de filmes...</div>
+    </div>
   </section>
 
   <!-- Team Page View (Flashscore Style) -->
