@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guitv-pwa-v4';
+const CACHE_NAME = 'guitv-pwa-v5';
 const APP_SHELL = [
   '/',
   '/index.html',

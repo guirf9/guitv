@@ -3126,7 +3126,7 @@
   }
 
   function buildVidyEmbedUrl(type, tmdbId, season = 1, episode = 1, progressSec = 0) {
-    const params = new URLSearchParams({ color: 'E11D48', autoplay: 'true' });
+    const params = new URLSearchParams({ color: 'E50914', autoplay: 'true' });
     if (progressSec > 10) params.set('progress', String(Math.floor(progressSec)));
     if (type === 'series') {
       params.set('nextEpisode', 'true');
