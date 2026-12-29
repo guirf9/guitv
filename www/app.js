@@ -2441,7 +2441,8 @@
       favTeams: state.favTeams,
       favMatches: state.favMatches,
       favorites: state.favorites,
-      reminders: state.reminders
+      reminders: state.reminders,
+      vidyProgress: loadJsonStorage('guitv_vidy_progress', {})
     };
   }
 
@@ -2466,6 +2467,14 @@
     if (Array.isArray(ud.reminders)) {
       state.reminders = ud.reminders;
       localStorage.setItem('guitv_reminders', JSON.stringify(state.reminders));
+    }
+    if (ud.vidyProgress && typeof ud.vidyProgress === 'object') {
+      const merged = { ...loadJsonStorage('guitv_vidy_progress', {}), ...ud.vidyProgress };
+      localStorage.setItem('guitv_vidy_progress', JSON.stringify(merged));
+      if (typeof moviesState !== 'undefined') {
+        moviesState.progress = merged;
+        if (state.view === 'movies') renderMoviesCatalogView();
+      }
     }
     if (scoresLeagueSelect && state.profile?.defaultLeague && Array.from(scoresLeagueSelect.options).some((o) => o.value === state.profile.defaultLeague)) {
       scoresLeagueSelect.value = state.profile.defaultLeague;
@@ -3031,6 +3040,8 @@
   const moviesNextEpBtn = document.getElementById('moviesNextEpBtn');
   const moviesPlayerFrameWrap = document.getElementById('moviesPlayerFrameWrap');
   const moviesPlayerDesc = document.getElementById('moviesPlayerDesc');
+  const moviesHeroBanner = document.getElementById('moviesHeroBanner');
+  const moviesRowsContainer = document.getElementById('moviesRowsContainer');
   const moviesGrid = document.getElementById('moviesGrid');
 
   const CINEMETA_BASE = 'https://v3-cinemeta.strem.io';
@@ -3040,12 +3051,15 @@
     mode: 'movie',
     query: '',
     genre: 'all',
-    items: [],
+    movies: [],
+    series: [],
+    searchItems: [],
     activeMeta: null,
     activeSeason: 1,
     activeEpisode: 1,
     seriesSeasons: new Map(),
-    progress: loadJsonStorage('guitv_vidy_progress', {})
+    progress: loadJsonStorage('guitv_vidy_progress', {}),
+    lastSyncAt: 0
   };
 
   function vidyProgressKey(type, tmdbId, season = 1, episode = 1) {
@@ -3056,12 +3070,64 @@
     const s = Math.max(0, Math.floor(Number(sec) || 0));
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
-    return h > 0 ? `${h}h ${m}m` : `${m} min`;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m} min`;
+    return `${s}s`;
+  }
+
+  function getProgressPct(entry) {
+    const cur = Number(entry?.currentTime) || 0;
+    const dur = Number(entry?.duration) || 0;
+    if (dur > 0) return Math.max(4, Math.min(100, Math.round((cur / dur) * 100)));
+    return cur > 10 ? 22 : 6;
+  }
+
+  function getSortedContinueEntries() {
+    return Object.entries(moviesState.progress || {})
+      .map(([key, val]) => ({ ...val, _key: key }))
+      .filter((e) => e && e.moviedb_id)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
+
+  function saveVidyProgressEntry(meta, season, episode, currentTime, duration = 0, forceSync = false) {
+    if (!meta?.moviedb_id) return;
+    const key = vidyProgressKey(meta.type, meta.moviedb_id, season, episode);
+    const prev = moviesState.progress[key] || {};
+    moviesState.progress[key] = {
+      imdb_id: meta.imdb_id || meta.id || prev.imdb_id || '',
+      moviedb_id: meta.moviedb_id,
+      type: meta.type,
+      name: meta.name || prev.name || 'Sem título',
+      poster: meta.poster || prev.poster || '',
+      background: meta.background || prev.background || meta.poster || prev.poster || '',
+      year: meta.year || meta.releaseInfo || prev.year || '',
+      imdbRating: meta.imdbRating || prev.imdbRating || '',
+      description: meta.description || prev.description || '',
+      season,
+      episode,
+      currentTime: Math.max(0, Number(currentTime) || 0),
+      duration: Math.max(0, Number(duration) || prev.duration || 0),
+      updatedAt: Date.now()
+    };
+    localStorage.setItem('guitv_vidy_progress', JSON.stringify(moviesState.progress));
+    if (forceSync || Date.now() - moviesState.lastSyncAt > 15000) {
+      moviesState.lastSyncAt = Date.now();
+      syncAccountData();
+    }
+  }
+
+  function removeContinueEntry(key) {
+    if (!key || !moviesState.progress[key]) return;
+    delete moviesState.progress[key];
+    localStorage.setItem('guitv_vidy_progress', JSON.stringify(moviesState.progress));
+    syncAccountData();
+    renderMoviesCatalogView();
+    showToast('Removido de Continuar a Ver');
   }
 
   function buildVidyEmbedUrl(type, tmdbId, season = 1, episode = 1, progressSec = 0) {
     const params = new URLSearchParams({ color: 'E11D48', autoplay: 'true' });
-    if (progressSec > 15) params.set('progress', String(Math.floor(progressSec)));
+    if (progressSec > 10) params.set('progress', String(Math.floor(progressSec)));
     if (type === 'series') {
       params.set('nextEpisode', 'true');
       params.set('episodeSelector', 'true');
@@ -3074,13 +3140,15 @@
   function renderVidyIframe() {
     const meta = moviesState.activeMeta;
     if (!meta || !meta.moviedb_id || !moviesPlayerFrameWrap) return;
-    const isSeries = meta.type === 'series';
     const key = vidyProgressKey(meta.type, meta.moviedb_id, moviesState.activeSeason, moviesState.activeEpisode);
-    const savedSec = moviesState.progress[key]?.currentTime || 0;
+    const existing = moviesState.progress[key];
+    const savedSec = existing?.currentTime || 0;
     const src = buildVidyEmbedUrl(meta.type, meta.moviedb_id, moviesState.activeSeason, moviesState.activeEpisode, savedSec);
 
     moviesPlayerFrameWrap.innerHTML = `<iframe src="${src}" width="100%" height="100%" frameborder="0" allowfullscreen allow="encrypted-media; autoplay *; fullscreen *"></iframe>`;
     if (moviesOpenExternalBtn) moviesOpenExternalBtn.href = src;
+    saveVidyProgressEntry(meta, moviesState.activeSeason, moviesState.activeEpisode, savedSec, existing?.duration || 0, true);
+    renderMoviesCatalogView();
   }
 
   function populateSeriesControls() {
@@ -3165,103 +3233,284 @@
     renderVidyIframe();
   }
 
-  function renderMoviesGrid() {
-    if (!moviesGrid) return;
+  function renderMoviePosterCard(m, extraClass = '') {
+    const poster = m.poster || '';
+    const rating = m.imdbRating ? `<span class="movie-badge-rating">⭐ ${m.imdbRating}</span>` : '';
+    const typeLabel = m.type === 'series' ? 'Série' : 'Filme';
+    const uid = `${m.type}:${m.imdb_id || m.id || m.moviedb_id}`;
+    return `
+      <button type="button" class="movie-card ${extraClass}" data-movie-uid="${uid}">
+        <div class="movie-poster-wrap">
+          ${poster ? `<img src="${poster}" alt="${(m.name || '').replace(/"/g, '&quot;')}" loading="lazy" />` : ''}
+          <span class="movie-badge-type">${typeLabel}</span>
+          ${rating}
+        </div>
+        <div class="movie-card-body">
+          <div class="movie-card-title">${(m.name || 'Sem título').replace(/</g, '&lt;')}</div>
+          <div class="movie-card-sub">${m.year || m.releaseInfo || ''}</div>
+        </div>
+      </button>`;
+  }
+
+  function renderContinueCard(entry, extraClass = 'movie-card--continue') {
+    const thumb = entry.background || entry.poster || '';
+    const pct = getProgressPct(entry);
+    const epTag = entry.type === 'series' ? `S${entry.season}:E${entry.episode}` : 'Filme';
+    const remaining = entry.duration > entry.currentTime ? ` • Faltam ${formatVidyTime(entry.duration - entry.currentTime)}` : (entry.currentTime > 0 ? ` • ${formatVidyTime(entry.currentTime)}` : '');
+    return `
+      <div class="movie-card ${extraClass}" data-continue-key="${entry._key}" role="button" tabindex="0">
+        <button type="button" class="movie-continue-remove" data-remove-continue="${entry._key}" title="Remover de Continuar a Ver" aria-label="Remover">✕</button>
+        <div class="movie-continue-thumb">
+          ${thumb ? `<img src="${thumb}" alt="" loading="lazy" />` : ''}
+          <span class="movie-badge-type">${epTag}</span>
+          <div class="movie-continue-play"><span class="movie-continue-play-circle">▶</span></div>
+          <div class="movie-progress-track"><div class="movie-progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="movie-card-body">
+          <div class="movie-card-title">${(entry.name || 'Sem título').replace(/</g, '&lt;')}</div>
+          <div class="movie-card-sub">${epTag}${remaining}</div>
+        </div>
+      </div>`;
+  }
+
+  function bindContinueCardEvents(container, entriesMap) {
+    container.querySelectorAll('[data-remove-continue]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeContinueEntry(btn.dataset.removeContinue);
+      });
+    });
+    container.querySelectorAll('[data-continue-key]').forEach((card) => {
+      const openIt = () => {
+        const entry = entriesMap.get(card.dataset.continueKey);
+        if (entry) openMovieInVidy(entry, entry.season || 1, entry.episode || 1);
+      };
+      card.addEventListener('click', openIt);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openIt();
+        }
+      });
+    });
+  }
+
+  function renderMoviesHero(continueEntries) {
+    if (!moviesHeroBanner) return;
+    const isBrowsingHome = !moviesState.query.trim() && moviesState.genre === 'all' && moviesState.mode !== 'continue';
+    if (!isBrowsingHome) {
+      moviesHeroBanner.classList.add('hidden');
+      return;
+    }
+
+    const latestContinue = continueEntries[0];
+    const featured = latestContinue || moviesState.movies[0] || moviesState.series[0];
+    if (!featured) {
+      moviesHeroBanner.classList.add('hidden');
+      return;
+    }
+
+    const isResume = Boolean(latestContinue);
+    const bgUrl = featured.background || featured.poster || '';
+    const pct = isResume ? getProgressPct(featured) : 0;
+    const epLabel = featured.type === 'series' && isResume ? `S${featured.season}:E${featured.episode}` : (featured.type === 'series' ? 'Série' : 'Filme');
+    const metaParts = [
+      epLabel,
+      featured.year || featured.releaseInfo || '',
+      featured.imdbRating ? `⭐ ${featured.imdbRating}` : '',
+      isResume && featured.currentTime > 0 ? `Visto: ${formatVidyTime(featured.currentTime)}` : ''
+    ].filter(Boolean);
+
+    moviesHeroBanner.style.backgroundImage = bgUrl ? `url('${bgUrl}')` : 'none';
+    moviesHeroBanner.classList.remove('hidden');
+    moviesHeroBanner.innerHTML = `
+      <div class="movies-hero-overlay"></div>
+      <div class="movies-hero-content">
+        <span class="movies-hero-badge">${isResume ? '▶ CONTINUAR A VER' : '🔥 EM DESTAQUE'}</span>
+        <h3 class="movies-hero-title">${(featured.name || 'Sem título').replace(/</g, '&lt;')}</h3>
+        <div class="movies-hero-meta">${metaParts.map((p) => `<span>${p}</span>`).join('')}</div>
+        ${featured.description ? `<p class="movies-hero-desc">${featured.description.replace(/</g, '&lt;')}</p>` : ''}
+        ${isResume ? `<div class="movies-hero-progress"><span style="width:${pct}%"></span></div>` : ''}
+        <div class="movies-hero-actions">
+          <button type="button" class="btn-primary" id="moviesHeroPlayBtn">▶ ${isResume ? 'Retomar Agora' : 'Ver Agora'}</button>
+        </div>
+      </div>`;
+
+    document.getElementById('moviesHeroPlayBtn')?.addEventListener('click', () => {
+      openMovieInVidy(featured, featured.season || 1, featured.episode || 1);
+    });
+  }
+
+  function renderMoviesCatalogView() {
+    if (!moviesGrid || !moviesRowsContainer) return;
+    const continueEntries = getSortedContinueEntries();
+    const continueMap = new Map(continueEntries.map((e) => [e._key, e]));
+    const allCatalogMap = new Map();
+    [...moviesState.movies, ...moviesState.series, ...moviesState.searchItems].forEach((m) => {
+      allCatalogMap.set(`${m.type}:${m.imdb_id || m.id || m.moviedb_id}`, m);
+    });
+
+    renderMoviesHero(continueEntries);
+
+    // Filtered / Search / Continue-only grid mode
+    const hasSearch = Boolean(moviesState.query.trim());
+    const hasGenre = moviesState.genre !== 'all';
     if (moviesState.mode === 'continue') {
-      const entries = Object.values(moviesState.progress || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-      if (!entries.length) {
-        moviesGrid.innerHTML = '<div class="scores-empty">Ainda não tens histórico de reprodução. Abre um filme ou série para continuar mais tarde!</div>';
+      moviesRowsContainer.classList.add('hidden');
+      moviesGrid.classList.remove('hidden');
+      if (!continueEntries.length) {
+        moviesGrid.innerHTML = '<div class="scores-empty">Ainda não tens histórico em Continuar a Ver. Abre qualquer filme ou série para guardar o teu progresso!</div>';
         return;
       }
-      moviesGrid.innerHTML = entries
-        .map((entry, idx) => `
-          <button type="button" class="movie-card" data-continue-idx="${idx}">
-            <div class="movie-poster-wrap">
-              ${entry.poster ? `<img src="${entry.poster}" alt="" loading="lazy" />` : ''}
-              <span class="movie-badge-type">${entry.type === 'series' ? `S${entry.season}E${entry.episode}` : 'Filme'}</span>
-              <span class="movie-badge-rating">▶ ${formatVidyTime(entry.currentTime)}</span>
-            </div>
-            <div class="movie-card-body">
-              <div class="movie-card-title">${(entry.name || 'Sem título').replace(/</g, '&lt;')}</div>
-              <div class="movie-card-sub">${entry.year || ''}</div>
-            </div>
-          </button>`)
-        .join('');
-      moviesGrid.querySelectorAll('[data-continue-idx]').forEach((btn) => {
+      moviesGrid.innerHTML = continueEntries.map((e) => renderContinueCard(e, '')).join('');
+      bindContinueCardEvents(moviesGrid, continueMap);
+      return;
+    }
+
+    if (hasSearch || hasGenre) {
+      moviesRowsContainer.classList.add('hidden');
+      moviesGrid.classList.remove('hidden');
+      const pool = hasSearch
+        ? moviesState.searchItems
+        : (moviesState.mode === 'series' ? moviesState.series : moviesState.movies);
+      const filtered = pool.filter((m) => {
+        if (!hasGenre) return true;
+        const g = m.genre || m.genres || [];
+        return Array.isArray(g) && g.some((x) => String(x).toLowerCase() === moviesState.genre.toLowerCase());
+      });
+      if (!filtered.length) {
+        moviesGrid.innerHTML = '<div class="scores-empty">Nenhum título encontrado para esta pesquisa ou género.</div>';
+        return;
+      }
+      moviesGrid.innerHTML = filtered.map((m) => renderMoviePosterCard(m)).join('');
+      moviesGrid.querySelectorAll('[data-movie-uid]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const entry = entries[Number(btn.dataset.continueIdx)];
-          if (entry) openMovieInVidy(entry, entry.season || 1, entry.episode || 1);
+          const item = allCatalogMap.get(btn.dataset.movieUid);
+          if (item) openMovieInVidy(item);
         });
       });
       return;
     }
 
-    const filtered = moviesState.items.filter((m) => {
-      if (moviesState.genre === 'all') return true;
-      const g = m.genre || m.genres || [];
-      return Array.isArray(g) && g.some((x) => String(x).toLowerCase() === moviesState.genre.toLowerCase());
-    });
+    // Netflix-style Horizontal Rows mode
+    moviesGrid.classList.add('hidden');
+    moviesRowsContainer.classList.remove('hidden');
 
-    if (!filtered.length) {
-      moviesGrid.innerHTML = '<div class="scores-empty">Nenhum título encontrado para esta pesquisa ou género.</div>';
-      return;
+    const rows = [];
+    if (continueEntries.length) {
+      rows.push({
+        id: 'continue',
+        title: '▶ Continuar a Ver',
+        isContinue: true,
+        items: continueEntries
+      });
     }
 
-    moviesGrid.innerHTML = filtered
-      .map((m, idx) => {
-        const poster = m.poster || '';
-        const rating = m.imdbRating ? `<span class="movie-badge-rating">⭐ ${m.imdbRating}</span>` : '';
-        const typeLabel = m.type === 'series' ? 'Série' : 'Filme';
-        return `
-          <button type="button" class="movie-card" data-movie-idx="${idx}">
-            <div class="movie-poster-wrap">
-              ${poster ? `<img src="${poster}" alt="${(m.name || '').replace(/"/g, '&quot;')}" loading="lazy" />` : ''}
-              <span class="movie-badge-type">${typeLabel}</span>
-              ${rating}
+    const primaryPool = moviesState.mode === 'series' ? moviesState.series : moviesState.movies;
+    const secondaryPool = moviesState.mode === 'series' ? moviesState.movies : moviesState.series;
+
+    if (primaryPool.length) {
+      rows.push({
+        id: 'primary',
+        title: moviesState.mode === 'series' ? '📺 Séries Populares' : '🔥 Filmes Populares',
+        items: primaryPool.slice(0, 20)
+      });
+    }
+    if (secondaryPool.length) {
+      rows.push({
+        id: 'secondary',
+        title: moviesState.mode === 'series' ? '🎬 Filmes em Alta' : '📺 Séries em Alta',
+        items: secondaryPool.slice(0, 20)
+      });
+    }
+
+    const combinedPool = [...primaryPool, ...secondaryPool];
+    const genreGroups = [
+      { id: 'action', title: '💥 Ação & Aventura', match: ['Action', 'Adventure'] },
+      { id: 'drama', title: '🎭 Drama & Crime', match: ['Drama', 'Crime'] },
+      { id: 'comedy', title: '😂 Comédia & Animação', match: ['Comedy', 'Animation'] },
+      { id: 'scifi', title: '🚀 Ficção Científica & Thriller', match: ['Sci-Fi', 'Thriller', 'Horror'] }
+    ];
+    for (const grp of genreGroups) {
+      const matched = combinedPool.filter((m) => {
+        const g = m.genre || m.genres || [];
+        return Array.isArray(g) && g.some((x) => grp.match.includes(x));
+      }).slice(0, 18);
+      if (matched.length >= 4) {
+        rows.push({ id: grp.id, title: grp.title, items: matched });
+      }
+    }
+
+    moviesRowsContainer.innerHTML = rows
+      .map((row) => `
+        <div class="movies-row">
+          <div class="movies-row-head">
+            <h3 class="movies-row-title">${row.title}</h3>
+            <div class="movies-row-arrows">
+              <button type="button" class="btn-ghost btn-sm" data-row-scroll="${row.id}" data-dir="-1" aria-label="Anterior">◀</button>
+              <button type="button" class="btn-ghost btn-sm" data-row-scroll="${row.id}" data-dir="1" aria-label="Seguinte">▶</button>
             </div>
-            <div class="movie-card-body">
-              <div class="movie-card-title">${(m.name || 'Sem título').replace(/</g, '&lt;')}</div>
-              <div class="movie-card-sub">${m.year || m.releaseInfo || ''}</div>
-            </div>
-          </button>`;
-      })
+          </div>
+          <div class="movies-row-track" id="moviesTrack-${row.id}">
+            ${row.isContinue
+              ? row.items.map((e) => renderContinueCard(e, 'movie-card--continue')).join('')
+              : row.items.map((m) => renderMoviePosterCard(m, 'movie-card--row')).join('')}
+          </div>
+        </div>`)
       .join('');
 
-    moviesGrid.querySelectorAll('[data-movie-idx]').forEach((btn) => {
+    bindContinueCardEvents(moviesRowsContainer, continueMap);
+    moviesRowsContainer.querySelectorAll('[data-movie-uid]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const item = filtered[Number(btn.dataset.movieIdx)];
+        const item = allCatalogMap.get(btn.dataset.movieUid);
         if (item) openMovieInVidy(item);
+      });
+    });
+    moviesRowsContainer.querySelectorAll('[data-row-scroll]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const track = document.getElementById(`moviesTrack-${btn.dataset.rowScroll}`);
+        if (track) track.scrollBy({ left: Number(btn.dataset.dir) * 520, behavior: 'smooth' });
       });
     });
   }
 
   async function loadMoviesCatalog() {
-    if (!moviesGrid) return;
+    if (!moviesRowsContainer || !moviesGrid) return;
     if (moviesState.mode === 'continue') {
-      renderMoviesGrid();
+      renderMoviesCatalogView();
       return;
     }
-    moviesGrid.innerHTML = '<div class="scores-loading">A carregar catálogo...</div>';
-    try {
-      const q = moviesState.query.trim();
-      if (q) {
+
+    const q = moviesState.query.trim();
+    if (q) {
+      moviesRowsContainer.classList.add('hidden');
+      moviesGrid.classList.remove('hidden');
+      moviesGrid.innerHTML = '<div class="scores-loading">A pesquisar títulos...</div>';
+      try {
         const [mRes, sRes] = await Promise.all([
           fetch(`${CINEMETA_BASE}/catalog/movie/top/search=${encodeURIComponent(q)}.json`).then((r) => (r.ok ? r.json() : { metas: [] })).catch(() => ({ metas: [] })),
           fetch(`${CINEMETA_BASE}/catalog/series/top/search=${encodeURIComponent(q)}.json`).then((r) => (r.ok ? r.json() : { metas: [] })).catch(() => ({ metas: [] }))
         ]);
-        const merged = [...(mRes.metas || []), ...(sRes.metas || [])];
-        moviesState.items = merged;
-      } else {
-        const catType = moviesState.mode === 'series' ? 'series' : 'movie';
-        const res = await fetch(`${CINEMETA_BASE}/catalog/${catType}/top.json`);
-        if (!res.ok) throw new Error('Falha ao carregar catálogo');
-        const data = await res.json();
-        moviesState.items = Array.isArray(data.metas) ? data.metas : [];
+        moviesState.searchItems = [...(mRes.metas || []), ...(sRes.metas || [])];
+        renderMoviesCatalogView();
+      } catch {
+        moviesGrid.innerHTML = '<div class="scores-empty">Erro ao pesquisar catálogo.</div>';
       }
-      renderMoviesGrid();
-    } catch {
-      moviesGrid.innerHTML = '<div class="scores-empty">Não foi possível carregar o catálogo agora. Tenta novamente.</div>';
+      return;
     }
+
+    if (!moviesState.movies.length || !moviesState.series.length) {
+      moviesRowsContainer.innerHTML = '<div class="scores-loading">A carregar catálogo estilo Netflix...</div>';
+      try {
+        const [mRes, sRes] = await Promise.all([
+          fetch(`${CINEMETA_BASE}/catalog/movie/top.json`).then((r) => (r.ok ? r.json() : { metas: [] })).catch(() => ({ metas: [] })),
+          fetch(`${CINEMETA_BASE}/catalog/series/top.json`).then((r) => (r.ok ? r.json() : { metas: [] })).catch(() => ({ metas: [] }))
+        ]);
+        moviesState.movies = Array.isArray(mRes.metas) ? mRes.metas : [];
+        moviesState.series = Array.isArray(sRes.metas) ? sRes.metas : [];
+      } catch {}
+    }
+    renderMoviesCatalogView();
   }
 
   function initMoviesView() {
@@ -3290,18 +3539,20 @@
     moviesClearSearchBtn?.addEventListener('click', () => {
       if (moviesSearchInput) moviesSearchInput.value = '';
       moviesState.query = '';
+      moviesState.searchItems = [];
       moviesClearSearchBtn.classList.add('hidden');
       loadMoviesCatalog();
     });
 
     moviesGenreSelect?.addEventListener('change', () => {
       moviesState.genre = moviesGenreSelect.value;
-      renderMoviesGrid();
+      renderMoviesCatalogView();
     });
 
     moviesClosePlayerBtn?.addEventListener('click', () => {
       moviesPlayerStage?.classList.add('hidden');
       if (moviesPlayerFrameWrap) moviesPlayerFrameWrap.innerHTML = '';
+      renderMoviesCatalogView();
     });
 
     moviesSeasonSelect?.addEventListener('change', () => {
@@ -3340,22 +3591,10 @@
       if (typeof event.data !== 'string' || !String(event.origin || '').includes('vidy.st')) return;
       try {
         const payload = JSON.parse(event.data);
-        if ((payload.event === 'timeupdate' || payload.event === 'pause') && moviesState.activeMeta?.moviedb_id) {
+        if ((payload.event === 'timeupdate' || payload.event === 'pause' || payload.event === 'ended') && moviesState.activeMeta?.moviedb_id) {
           const meta = moviesState.activeMeta;
-          const key = vidyProgressKey(meta.type, meta.moviedb_id, moviesState.activeSeason, moviesState.activeEpisode);
-          moviesState.progress[key] = {
-            imdb_id: meta.imdb_id || meta.id,
-            moviedb_id: meta.moviedb_id,
-            type: meta.type,
-            name: meta.name,
-            poster: meta.poster || '',
-            year: meta.year || meta.releaseInfo || '',
-            season: moviesState.activeSeason,
-            episode: moviesState.activeEpisode,
-            currentTime: Number(payload.currentTime) || 0,
-            updatedAt: Date.now()
-          };
-          localStorage.setItem('guitv_vidy_progress', JSON.stringify(moviesState.progress));
+          const forceSync = payload.event === 'pause' || payload.event === 'ended';
+          saveVidyProgressEntry(meta, moviesState.activeSeason, moviesState.activeEpisode, payload.currentTime, payload.duration, forceSync);
         }
       } catch {}
     });
